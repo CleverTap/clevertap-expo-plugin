@@ -45,7 +45,7 @@ export interface Dependencies {
         fragmentVersion: string;
     };
     media3: {
-        media3Version: string;
+        clevertapMedia3Version: string;
     };
     installReferrer: {
         installReferrerVersion: string;
