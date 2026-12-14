@@ -76,7 +76,7 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
             CleverTap.sharedInstance()?.setUrlDelegate(self)
         }
                 
-        CleverTapReactManager.sharedInstance()?.applicationDidLaunch(options: launchOptions)
+        CTExpoAdditionalInstances.applicationDidLaunch(options: launchOptions)
 
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.isLaunching = false

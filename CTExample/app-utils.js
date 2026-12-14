@@ -4,6 +4,7 @@ import {
     Linking
 } from 'react-native';
 import userDefaults from 'react-native-user-defaults'
+import { setLaunchCleverTapId } from '@clevertap/clevertap-expo-plugin';
 
 const CleverTap = require('clevertap-react-native');
 
@@ -929,5 +930,113 @@ export const printDisplayUnit = (element) => {
                 console.log('Value for key: ' + key + ' is:' + customKV[key]);
             }
         }
+    }
+};
+/*******************
+ * Multi Instance
+ ******************/
+
+// Must match additionalInstances[0].accountId in app.json. The plugin creates this account
+// natively at launch, so JS only picks it up with getInstance, never createInstance.
+const LAUNCH_ACCOUNT_ID = 'W9R-486-4W5Z';
+
+// An account whose credentials are only known at runtime is created from JS instead.
+const RUNTIME_ACCOUNT_CONFIG = {
+    accountId: 'YOUR THIRD ACCT ID',
+    accountToken: 'YOUR THIRD ACCT TOKEN',
+    region: 'YOUR THIRD ACCT REGION',
+    logLevel: 'verbose'
+};
+
+const launchAccount = () => CleverTap.getInstance(LAUNCH_ACCOUNT_ID);
+
+export const multiInstance_getLaunchInstance = () => {
+    const handle = launchAccount();
+    // Per-account listeners: these fire only for account B, never for the default account.
+    handle.addListener(CleverTap.CleverTapProfileDidInitialize, (event) => {
+        showToast('Account B ProfileDidInitialize', JSON.stringify(event));
+        console.log('Account B CleverTapProfileDidInitialize ->', event);
+    });
+    handle.addListener(CleverTap.CleverTapPushNotificationClicked, (event) => {
+        showToast('Account B PushNotificationClicked', JSON.stringify(event));
+        console.log('Account B CleverTapPushNotificationClicked ->', event);
+    });
+    showToast('Multi Instance', `listeners added on ${handle.accountId}`);
+};
+
+export const multiInstance_recordEvent = () => {
+    const handle = launchAccount();
+    handle.recordEvent('Insurance Bought', { plan: 'gold', amount: 4999, autoRenew: true });
+    showToast('Multi Instance', `recorded "Insurance Bought" on ${handle.accountId}`);
+};
+
+export const multiInstance_onUserLogin = () => {
+    const handle = launchAccount();
+    handle.onUserLogin({
+        Name: 'Jane Insurance',
+        Identity: 'jane.insurance-001',
+        Email: 'jane.insurance@example.com'
+    });
+    showToast('Multi Instance', `onUserLogin on ${handle.accountId}`);
+};
+
+export const multiInstance_profileSet = () => {
+    const handle = launchAccount();
+    handle.profileSet({ Plan: 'gold', 'Policy Count': 2, 'Auto Renew': true });
+    showToast('Multi Instance', `profileSet on ${handle.accountId}`);
+};
+
+export const multiInstance_getCleverTapID = () => {
+    launchAccount().getCleverTapID((err, res) => {
+        showToast('Account B CleverTapID', `${res}`);
+        console.log('Account B getCleverTapID ->', err, res);
+    });
+};
+
+export const multiInstance_createRuntimeInstance = async () => {
+    try {
+        const handle = await CleverTap.createInstance(RUNTIME_ACCOUNT_CONFIG);
+        handle.recordEvent('Runtime Account Created');
+        showToast('Multi Instance', `created handle for ${handle.accountId}`);
+    } catch (error) {
+        showToast('Multi Instance createInstance failed', `${error.code} ${error.message}`);
+        console.log('createInstance error ->', error);
+    }
+};
+
+export const multiInstance_unknownAccount = () => {
+    // getInstance always returns a handle. Calls on an account that was never created log a
+    // native warning and do nothing.
+    CleverTap.getInstance('NEVER-CREATED-ID').recordEvent('Should Be Ignored');
+    showToast('Multi Instance', 'unknown account call ignored, see native warning log');
+};
+
+// Must match the additionalInstances entry with useCustomCleverTapId: true in app.json.
+const CUSTOM_ID_ACCOUNT = {
+    accountId: 'YOUR CUSTOM ID ACCT ID',
+    accountToken: 'YOUR CUSTOM ID ACCT TOKEN',
+    region: 'YOUR CUSTOM ID ACCT REGION'
+};
+
+export const multiInstance_customIdLaunchAccount = async () => {
+    // Your own ID for this user, usually known after login.
+    const cleverTapId = 'CUST-88231';
+    // From the next launch, the plugin creates this account natively with the saved ID.
+    setLaunchCleverTapId(CUSTOM_ID_ACCOUNT.accountId, cleverTapId);
+    try {
+        // For this run the account is not created at launch yet, so create it from JS with the
+        // same ID. If it was already created at launch, this returns the existing handle.
+        const handle = await CleverTap.createInstance({
+            ...CUSTOM_ID_ACCOUNT,
+            useCustomCleverTapId: true,
+            cleverTapId
+        });
+        handle.getCleverTapID((err, res) => {
+            showToast('Custom ID account CleverTapID', `${res}`);
+            console.log('Custom ID account getCleverTapID ->', err, res);
+        });
+    } catch (error) {
+        showToast('Multi Instance createInstance failed', `${error.code} ${error.message}`);
+        console.log('createInstance error ->', error);
     }
 };

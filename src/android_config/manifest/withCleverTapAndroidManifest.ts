@@ -2,6 +2,7 @@ import { AndroidConfig, ConfigPlugin, withAndroidManifest } from 'expo/config-pl
 import { ExpoConfig } from 'expo/config';
 import { CleverTapPluginProps } from '../../../types/types';
 import { CleverTapLog } from "../../../support/CleverTapLog";
+import { getNativeAdditionalInstances, parseCustomIdentifiers, warnIfLaunchConfigsUnsupported } from '../../additionalInstances';
 
 
 // Using helpers keeps error messages unified and helps cut down on XML format changes.
@@ -9,11 +10,13 @@ const { addMetaDataItemToMainApplication, getMainApplicationOrThrow, removeMetaD
 const { addPermission, removePermissions } = AndroidConfig.Permissions
 const FCM_SERVICE_NAME = 'com.clevertap.android.sdk.pushnotification.fcm.FcmMessageListenerService';
 const CT_INTENT_SERVICE_NAME = 'com.clevertap.android.sdk.pushnotification.CTNotificationIntentService';
-const HMS_MANIFEST_ENTRY = 'hps,hps_token,com.clevertap.android.hms.HmsPushProvider,com.huawei.hms.push.HmsMessageService';
+const ADDITIONAL_INSTANCES_KEY = 'expo.modules.clevertap.ADDITIONAL_INSTANCES';
+const HMS_MANIFEST_ENTRY ='hps,hps_token,com.clevertap.android.hms.HmsPushProvider,com.huawei.hms.push.HmsMessageService';
 
 export const withCleverTapAndroidManifest: ConfigPlugin<CleverTapPluginProps> = (config, props) => {
     return withAndroidManifest(config, async config => {
         // Modifiers can be async, but try to keep them fast.
+        warnIfLaunchConfigsUnsupported(config.modRequest.projectRoot, props);
         config.modResults = await setManifestConfigAsync(config, config.modResults, props);
         return config;
     });
@@ -77,7 +80,19 @@ const METADATA_CONFIGS: MetadataConfig[] = [
     },
     {
         key: 'CLEVERTAP_IDENTIFIER',
-        getValue: (props) => props.customIdentifiers
+        // The SDK splits this on commas without trimming, so write a clean "Email,Phone".
+        getValue: (props) => {
+            const identityKeys = props.customIdentifiers ? parseCustomIdentifiers(props.customIdentifiers) : [];
+            return identityKeys.length > 0 ? identityKeys.join(',') : undefined;
+        }
+    },
+    {
+        // Read by CleverTapReactApplicationLifecycleListener and turned into launch configs.
+        key: ADDITIONAL_INSTANCES_KEY,
+        getValue: (props) => {
+            const instances = getNativeAdditionalInstances(props, 'android');
+            return instances.length > 0 ? JSON.stringify(instances) : undefined;
+        }
     },
     {
         key: 'CLEVERTAP_NOTIFICATION_ICON',

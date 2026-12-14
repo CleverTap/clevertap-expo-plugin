@@ -6,6 +6,7 @@ import { CleverTapPluginProps } from "../../types/types";
 import { CleverTapLog } from "../../support/CleverTapLog";
 import { NotificationCategory } from "../../types/iOSTypes";
 import { IOS_SUPPORTED_IDENTIFIERS } from "./IOSConstants";
+import { getNativeAdditionalInstances, parseCustomIdentifiers, warnIfLaunchConfigsUnsupported } from "../additionalInstances";
 
 interface NotificationProps {
   [key: string]: any;  // Allow dynamic keys with any value type
@@ -34,9 +35,8 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
       config.modResults.CleverTapSpikyProxyDomain = clevertapProps.spikyProxyDomain;
       CleverTapLog.log(`Configuring app with spikyProxyDomain: ${clevertapProps.spikyProxyDomain}`);
     }
-    if (clevertapProps.customIdentifiers) {
-      // Accept commas or spaces. Each key must be its own entry or `onUserLogin` won't switch profiles.
-      const customIdentifiers = clevertapProps.customIdentifiers.split(/[\s,]+/).filter(Boolean);
+    if (clevertapProps.customIdentifiers !== undefined) {
+      const customIdentifiers = parseCustomIdentifiers(clevertapProps.customIdentifiers);
       // Match in any case like the Android SDK, and write the spelling the iOS SDK expects.
       // Unknown keys are left out, since the iOS SDK would drop them and save an empty list.
       const matchedIdentifiers = customIdentifiers
@@ -44,12 +44,13 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
         .filter((key): key is string => key !== undefined);
       const supportedIdentifiers = [...new Set(matchedIdentifiers)];
       if (matchedIdentifiers.length !== customIdentifiers.length) {
-        CleverTapLog.error(`customIdentifiers "${clevertapProps.customIdentifiers}" has unsupported keys. Supported: ${IOS_SUPPORTED_IDENTIFIERS.join(", ")}`);
+        CleverTapLog.error(`customIdentifiers "${customIdentifiers.join(',')}" has unsupported keys. Supported: ${IOS_SUPPORTED_IDENTIFIERS.join(", ")}`);
       }
+      // An empty list would make the iOS SDK cache "" as the identity keys, so skip it.
       if (supportedIdentifiers.length > 0) {
         config.modResults.CleverTapIdentifiers = supportedIdentifiers;
+        CleverTapLog.log(`Configuring app with custom identifiers: ${supportedIdentifiers.join(',')}`);
       }
-      CleverTapLog.log(`Configuring app with custom identifiers: ${clevertapProps.customIdentifiers}`);
     }
     if (clevertapProps.disableAppLaunchedEvent) {
       config.modResults.CleverTapDisableAppLaunched = clevertapProps.disableAppLaunchedEvent;
@@ -78,6 +79,16 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
     }
 
     //CTExpo internal props
+    // Read by CleverTapAppDelegate and turned into launch configs.
+    const additionalInstances = getNativeAdditionalInstances(clevertapProps, 'ios');
+    warnIfLaunchConfigsUnsupported(config.modRequest.projectRoot, clevertapProps);
+    if (additionalInstances.length > 0) {
+      config.modResults.CTExpoAdditionalInstances = additionalInstances;
+      CleverTapLog.log(`Configuring additional instances: ${additionalInstances.map(instance => instance.accountId).join(', ')}`);
+    } else {
+      delete config.modResults.CTExpoAdditionalInstances;
+    }
+
     config.modResults.CTExpoLogLevel = clevertapProps.logLevel ?? -1;
     CleverTapLog.log(`Configuring CleverTap SDK logging value: ${clevertapProps.logLevel}`);
 

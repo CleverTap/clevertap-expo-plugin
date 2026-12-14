@@ -38,11 +38,26 @@
       [
         "@clevertap/clevertap-expo-plugin",
         {
-          "accountId": "YOUR ACCT ID",
-          "accountToken": "YOUR ACCT TOKEN",
-          "accountRegion": "YOUR ACCT REGION",
+          "accountId": "449-RW6-794Z",
+          "accountToken": "602-c44",
+          "accountRegion": "eu1",
           "disableAppLaunchedEvent": false,
           "logLevel": 3,
+          "additionalInstances": [
+            {
+              "accountId": "W9R-486-4W5Z",
+              "accountToken": "6b4-2c0",
+              "accountRegion": "eu1",
+              "logLevel": 3,
+              "customIdentifiers": ["Email", "Identity"]
+            },
+            {
+              "accountId": "YOUR CUSTOM ID ACCT ID",
+              "accountToken": "YOUR CUSTOM ID ACCT TOKEN",
+              "accountRegion": "YOUR CUSTOM ID ACCT REGION",
+              "useCustomCleverTapId": true
+            }
+          ],
           "ios": {
             "mode": "development",
             "notifications": {
@@ -71,14 +86,16 @@
         "expo-build-properties",
         {
           "ios": {
-            "buildReactNativeFromSource": true
+            "buildReactNativeFromSource": true,
+            "enableSceneSupport": true
           },
           "android": {
             "enableProguardInReleaseBuilds": true
           }
         }
       ],
-      "expo-router"
+      "expo-router",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

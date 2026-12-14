@@ -31,7 +31,7 @@ To ensure smooth integration of the CleverTap Expo plugin, please reference the 
 | 0.0.4                         | 53.0.0           | 0.79                 | 3.7.0                              |
 | 1.0.0                         | 55.0.0           | 0.83                 | 4.0.0                              |
 | 1.1.0                         | 57.0.0           | 0.86                 | 4.3.1                              |
-| 1.2.0                         | 58.0.0           | 0.88                 | 4.5.0                              |
+| 1.2.0                         | 58.0.0           | 0.88                 | 5.0.0                              |
 
 ## 🚀 Install and Integration
 
@@ -131,6 +131,7 @@ The CleverTap Expo plugin supports a wide range of configuration options to cust
 | proxyDomain | string | Optional. Your custom proxy domain, e.g., "analytics.yourdomain.com". | Default is null (uses standard CleverTap endpoints). |
 | spikyProxyDomain | string | Optional. Your custom spiky proxy domain for push impression events. | Default is null (uses standard CleverTap endpoints). |
 | customIdentifiers | string | Comma-separated list of custom identifiers to enable custom identity management. Specify which identifiers (e.g., "Email", "Phone", "Identity" or any combinations of them) CleverTap should use for user identification during `onUserLogin()` calls. | Default is Identity,Email. |
+| additionalInstances | array | Optional. Extra CleverTap accounts created at app launch next to the default account. Needs CleverTap React Native SDK 4.4.0 or later, on older versions it is skipped with a warning. See [Multiple CleverTap accounts](#multiple-clevertap-accounts). | Default is none (only the default account is created at launch). |
 
 #### Android-Specific Configuration
 
@@ -168,6 +169,82 @@ The CleverTap Expo plugin supports a wide range of configuration options to cust
 | iOS.notifications.enablePushImpression | Boolean | Enable if user wants to integrate CTNotificationService Extension. This value should be set to true if user wants to enable logging Push Impressions event on Dashboard. | Default is false. |
 | iOS.notifications.iosPushAppGroup | string | This value should be set to to enable logging Push Impressions to dashboard. The user profile details should be saved in specified "app group". When push notification is received, the saved profile details will be used to log Push Impression to correct profile. | Default is null. (Should be set to log Push Impressions) |
 
+
+#### Multiple CleverTap accounts
+
+From CleverTap React Native SDK 4.4.0 one app can talk to several CleverTap accounts. The account set with `accountId` / `accountToken` above is the default account and keeps working through the top-level `CleverTap` object. There are two ways to add more:
+
+| Way | When to use it | How you get the account in JS |
+|-----|----------------|-------------------------------|
+| `additionalInstances` in app.json | The account sends push notifications to this app, or shows in-apps, Native Display units or variables on the first screen. | `CleverTap.getInstance(accountId)` |
+| `CleverTap.createInstance(config)` in JS | The credentials are only known at runtime. Needs no plugin config. | `await CleverTap.createInstance(config)` |
+
+Accounts listed in `additionalInstances` are created natively at app launch, before any screen is shown, the same way as the default account. An account created from JS only exists once your JS bundle runs, so it misses the push tap that cold-started the app.
+
+```json
+"additionalInstances": [
+  {
+    "accountId": "YOUR SECOND ACCT ID",
+    "accountToken": "YOUR SECOND ACCT TOKEN",
+    "accountRegion": "eu1",
+    "logLevel": 3,
+    "customIdentifiers": "Email,Phone",
+    "android": { "useGoogleAdId": false },
+    "ios": { "disableIDFV": false }
+  }
+]
+```
+
+```javascript
+const CleverTap = require('clevertap-react-native');
+
+const insurance = CleverTap.getInstance('YOUR SECOND ACCT ID');
+insurance.recordEvent('Policy Viewed');
+insurance.addListener(CleverTap.CleverTapPushNotificationClicked, (event) => {
+  // Fires even when this push tap cold-started the app
+});
+```
+
+Each entry needs `accountId` and `accountToken`, and accepts the same optional keys as the account config, applied to that account only: `accountRegion`, `proxyDomain`, `spikyProxyDomain`, `handshakeDomain`, `logLevel`, `disableAppLaunchedEvent`, `encryptionLevel`, `encryptionInTransit`, `customIdentifiers`, `analyticsOnly`, `enablePersonalization`, `useCustomCleverTapId` (see [below](#custom-clevertap-id-for-an-extra-account)), `android.useGoogleAdId`, `android.backgroundSync`, `ios.disableIDFV` and `ios.enableFileProtection`.
+
+`expo prebuild` fails with a clear message when an entry is invalid, for example a missing `accountToken`, a duplicate `accountId` or an `encryptionLevel` outside `0`-`2`.
+
+Things to know:
+- Do not call `createInstance` for an account listed in `additionalInstances`. The app.json config is the single source of truth, and a second config in the same run is silently ignored. The one exception is an entry with `useCustomCleverTapId`, see below. Keep its JS config the same as in app.json.
+- On CleverTap React Native SDK versions older than 4.4.0 the app still builds, but `additionalInstances` is skipped. `expo prebuild` and the native launch code both log a warning.
+- app.json is usually committed. To keep tokens out of source control, use `app.config.js` and read them from environment variables.
+- Every listed account adds a little work to app start.
+- Push tokens: accounts listed in `additionalInstances` exist when the device token arrives, so the SDK passes the APNs token (iOS) and refreshed FCM tokens (Android) to them automatically. An account created later from JS with `createInstance` may miss it; pass the token to its handle with `setPushToken` / `setFCMPushToken`.
+- Push impressions (iOS, `enablePushImpression`): the Notification Service Extension records each impression on the account that sent the push, using the `wzrk_acct_id` in the payload. Pushes from accounts not listed in `additionalInstances` are not recorded. To tie an impression to the right user, save that account's profile in the app group with keys ending in `_<accountId>`, see [Push impressions for extra accounts](#push-impressions-for-extra-accounts). If you use your own NSE through `iosNSEFilePath`, add the same routing to it.
+- Config changes take effect after `expo prebuild` and a new native build.
+
+##### Custom CleverTap ID for an extra account
+
+A custom CleverTap ID belongs to one user or device, so it cannot live in app.json. Mark the entry with `"useCustomCleverTapId": true` and hand the ID over at runtime:
+
+```javascript
+import { setLaunchCleverTapId } from '@clevertap/clevertap-expo-plugin';
+const CleverTap = require('clevertap-react-native');
+
+// For example after login, once you know the ID.
+setLaunchCleverTapId('YOUR SECOND ACCT ID', 'CUST-88231');
+
+// For this run, create the account from JS with the same ID. If the account was already
+// created at launch, this returns the existing handle.
+const account = await CleverTap.createInstance({
+  accountId: 'YOUR SECOND ACCT ID',
+  accountToken: 'YOUR SECOND ACCT TOKEN',
+  useCustomCleverTapId: true,
+  cleverTapId: 'CUST-88231'
+});
+```
+
+- `setLaunchCleverTapId` saves the ID on the device. From the next app launch, the account is created natively with that ID, like any other entry.
+- Until an ID is saved, the account is not created at launch, so it misses the push tap that cold-started the app on that first run.
+- The CleverTap ID is fixed when the account is first created on the device. Use the same ID in `setLaunchCleverTapId` and `createInstance`.
+- `setLaunchCleverTapId(accountId, null)` removes the saved ID, so the account is no longer created at launch.
+
+For handles, per-account listeners and everything else on the JS side, see the [CleverTap React Native multi-instance guide](https://github.com/CleverTap/clevertap-react-native/blob/master/docs/multiinstance.md).
 
 ### Step 5: Additional Android Configurations
 Configure additional Android-specific settings in your app.json file.
@@ -294,6 +371,21 @@ userDefaults.set("CTProfileName", 'testUserA1', "group.com.clevertap.expoDemo", 
 //remaining data
 ...
 ```
+
+##### Push impressions for extra accounts
+
+A push from one of the `additionalInstances` accounts is recorded on that account. Before recording it, the Notification Service Extension logs in the profile saved for that account, using the same four keys followed by `_<accountId>`:
+
+```
+userDefaults.set("CTProfileIdentity_YOUR SECOND ACCT ID", 'insurance-user-001', "group.com.clevertap.expoDemo", (err, data) => {
+  if (!err) console.log('Saved CTProfileIdentity for the second account')
+})
+//CTProfileName_<accountId>, CTProfileEmail_<accountId>, CTProfilePhone_<accountId>
+...
+```
+
+- The default account's keys (`CTProfileName` and so on) are never used for an extra account, so one account's user is never logged into another.
+- If no keys are saved for the account, the impression is still recorded, but it may not be tied to the user who received the push.
 
 ### Step 8: Prebuild your application
 
