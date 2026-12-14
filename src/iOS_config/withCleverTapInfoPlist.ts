@@ -34,7 +34,8 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
       CleverTapLog.log(`Configuring app with spikyProxyDomain: ${clevertapProps.spikyProxyDomain}`);
     }
     if (clevertapProps.customIdentifiers) {
-      const customIdentifiers = clevertapProps.customIdentifiers.split(" ");
+      // Accept commas or spaces. Each key must be its own entry or `onUserLogin` won't switch profiles.
+      const customIdentifiers = clevertapProps.customIdentifiers.split(/[\s,]+/).filter(Boolean);
       config.modResults.CleverTapIdentifiers = customIdentifiers;
       CleverTapLog.log(`Configuring app with custom identifiers: ${clevertapProps.customIdentifiers}`);
     }

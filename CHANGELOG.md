@@ -1,6 +1,16 @@
 # Change Log
 All notable changes to this project will be documented in this file.
 
+### [Version 1.2.0](https://github.com/CleverTap/clevertap-expo-plugin/releases/tag/1.2.0) (TODO(verify): release date)
+
+#### Added
+- Adds support for Expo SDK [58.0.0](https://expo.dev/changelog/sdk-58) and React Native [0.88](https://github.com/facebook/react-native/releases/tag/v0.88.2)
+
+#### iOS Platform ####
+  - Fixes deep links not being tracked on Expo SDK 58, where apps use the UIKit scene life cycle. The plugin now passes URLs opened through `application:openURL:options:` to the CleverTap SDK itself.
+  - Fixes `CleverTap.getInitialUrl` returning nothing on Expo SDK 58 when the app is launched by tapping a push notification with a deep link.
+  - Fixes `customIdentifiers` being split on spaces instead of commas, so a documented value like `"Email,Phone"` reached Info.plist as one invalid `CleverTapIdentifiers` entry and `onUserLogin` did not switch profiles. Comma and space separated values both work now. Apps already installed with the old value keep the identifiers the CleverTap iOS SDK saved on first use.
+
 ### [Version 1.1.0](https://github.com/CleverTap/clevertap-expo-plugin/releases/tag/1.1.0) (September 7 2026)
 
 #### Added
