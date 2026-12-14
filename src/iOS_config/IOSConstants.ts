@@ -36,3 +36,6 @@ export const NCE_EXT_FILES = [
   `${NCE_TARGET_NAME}-Info.plist`
 ];
 export const NCE_PODFILE_REGEX = /target 'NotificationContent'/;
+
+// Identity keys in the exact spelling the CleverTap iOS SDK expects in `CleverTapIdentifiers`.
+export const IOS_SUPPORTED_IDENTIFIERS = ["Identity", "Email", "Phone"];

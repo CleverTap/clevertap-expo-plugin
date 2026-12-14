@@ -100,12 +100,20 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
 
     /// With scenes (default from Expo SDK 58) UIKit skips `application:openURL:options:`, so
     /// `autoIntegrate` never sees deep links. Expo still forwards the URL here, so pass it on.
-    /// Without a scene manifest `autoIntegrate` handles it, so skip to avoid tracking twice.
+    /// Without a window scene in the manifest `autoIntegrate` handles it, so skip to avoid tracking twice.
     public func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        if Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") != nil {
+        if usesWindowScenes {
             CleverTap.handleOpen(url)
         }
         return false
+    }
+
+    /// True when Info.plist declares a window scene. A manifest with only other scene roles
+    /// (for example CarPlay) still uses the app delegate life cycle.
+    private var usesWindowScenes: Bool {
+        let manifest = Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") as? [String: Any]
+        let configurations = manifest?["UISceneConfigurations"] as? [String: Any]
+        return configurations?["UIWindowSceneSessionRoleApplication"] != nil
     }
 
     /// autoIntegrate only attaches its tap tracking to a method that already exists, so deleting it stops
