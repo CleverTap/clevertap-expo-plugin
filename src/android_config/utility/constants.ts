@@ -24,7 +24,8 @@ export const CLEVERTAP_GRADLE_PROPERTIES_KEYS = {
     MATERIAL_VERSION: 'materialVersion',
     GLIDE_VERSION: 'glideVersion',
     FRAGMENT_VERSION: 'fragmentVersion',
-    MEDIA3_VERSION: 'media3Version',
+    // Prefixed so it cannot clash with the `media3Version` property other libraries read.
+    MEDIA3_VERSION: 'clevertapMedia3Version',
     INSTALL_REFERRER_VERSION: 'installReferrerVersion',
     CLEVERTAP_HMS_SDK_VERSION: 'clevertapHmsSdkVersion',
     HMS_PUSH_VERSION: 'hmsPushVersion',
@@ -57,7 +58,7 @@ export const CLEVERTAP_DEPENDENCIES_DEFAULT_VERSIONS: Dependencies = {
 
     },
     media3: {
-        media3Version: '1.4.0'
+        clevertapMedia3Version: '1.4.0'
     },
     installReferrer: {
         installReferrerVersion: '2.2'
@@ -73,3 +74,8 @@ export const CLEVERTAP_DEPENDENCIES_DEFAULT_VERSIONS: Dependencies = {
         playReviewVersion: '2.0.2'
     }
 };
+
+// `media3Version` was written to gradle.properties by plugin 1.1.0 and older. react-native-video
+// reads that name too, so a leftover value pins it to an old media3 and breaks its build.
+export const LEGACY_MEDIA3_VERSION_KEY = 'media3Version';
+export const LEGACY_MEDIA3_VERSION_VALUES = ['1.1.1', '1.4.0'];
