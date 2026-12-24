@@ -10,6 +10,7 @@ import { FileManager } from "./FileManager";
 import { CleverTapPluginProps } from "../../types/types";
 import NSUpdaterManager from "./NSUpdaterManager";
 import { CleverTapLog } from "../../support/CleverTapLog";
+import { getNativeAdditionalInstances } from "../additionalInstances";
 import {
     NSE_TARGET_NAME,
     NSE_EXT_FILES,
@@ -17,6 +18,17 @@ import {
     DEFAULT_BUNDLE_VERSION,
     DEFAULT_BUNDLE_SHORT_VERSION
 } from "./IOSConstants";
+
+/**
+* The xcode package writes build setting values as given, so a value with spaces or other
+* special characters makes project.pbxproj unparseable. Wrap user-provided values in quotes.
+*/
+const quoteBuildSetting = (value?: string): string | undefined => {
+    if (value === undefined || value === null) {
+        return value;
+    }
+    return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+};
 
 /**
 * Copy NotificationServiceExtension with CleverTap code files into target folder
@@ -55,6 +67,7 @@ export const withCleverTapNSE: ConfigPlugin<CleverTapPluginProps> = (config, cle
             //Adds push impression code
             if (clevertapProps.ios?.notifications?.enablePushImpression) {
                 updatePushImpressionNSE(iosPath, clevertapProps);
+                await nseUpdater.updateAdditionalInstances(getNativeAdditionalInstances(clevertapProps, 'ios'));
             }
 
             //Adds Rich media code
@@ -219,7 +232,7 @@ export const withCleverTapXcodeProjectNSE: ConfigPlugin<CleverTapPluginProps> = 
                 configurations[key].buildSettings.PRODUCT_NAME == `"${NSE_TARGET_NAME}"`
             ) {
                 const buildSettingsObj = configurations[key].buildSettings;
-                buildSettingsObj.CTEXPO_PUSH_APP_GROUP = clevertapProps.ios?.notifications?.iosPushAppGroup;
+                buildSettingsObj.CTEXPO_PUSH_APP_GROUP = quoteBuildSetting(clevertapProps.ios?.notifications?.iosPushAppGroup);
                 buildSettingsObj.SWIFT_VERSION = swiftVersion;
                 if (codeSignStyle) { buildSettingsObj.CODE_SIGN_STYLE = codeSignStyle; }
                 if (codeSignIdentity) { buildSettingsObj.CODE_SIGN_IDENTITY = codeSignIdentity; }
@@ -229,17 +242,17 @@ export const withCleverTapXcodeProjectNSE: ConfigPlugin<CleverTapPluginProps> = 
                 buildSettingsObj.CODE_SIGN_ENTITLEMENTS = `${NSE_TARGET_NAME}/${NSE_TARGET_NAME}.entitlements`;
 
                 if (clevertapProps.ios?.notifications?.enablePushImpression) {
-                    buildSettingsObj.CTEXPO_ACCOUNT_ID = clevertapProps.accountId;
-                    buildSettingsObj.CTEXPO_ACCOUNT_TOKEN = clevertapProps.accountToken;
+                    buildSettingsObj.CTEXPO_ACCOUNT_ID = quoteBuildSetting(clevertapProps.accountId);
+                    buildSettingsObj.CTEXPO_ACCOUNT_TOKEN = quoteBuildSetting(clevertapProps.accountToken);
                 }
                 if(clevertapProps.ios?.notifications?.enablePushImpression && clevertapProps.accountRegion != null) {
-                    buildSettingsObj.CTEXPO_ACCOUNT_REGION = clevertapProps.accountRegion;
+                    buildSettingsObj.CTEXPO_ACCOUNT_REGION = quoteBuildSetting(clevertapProps.accountRegion);
                 }
                 if(clevertapProps.ios?.notifications?.enablePushImpression && clevertapProps.proxyDomain != null) {
-                    buildSettingsObj.CTEXPO_PROXY_DOMAIN = clevertapProps.proxyDomain;
+                    buildSettingsObj.CTEXPO_PROXY_DOMAIN = quoteBuildSetting(clevertapProps.proxyDomain);
                 }
                 if(clevertapProps.ios?.notifications?.enablePushImpression && clevertapProps.spikyProxyDomain != null) {
-                    buildSettingsObj.CTEXPO_SPIKY_PROXY = clevertapProps.spikyProxyDomain;
+                    buildSettingsObj.CTEXPO_SPIKY_PROXY = quoteBuildSetting(clevertapProps.spikyProxyDomain);
                 }
             }
         }
