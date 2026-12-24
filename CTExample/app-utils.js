@@ -1,7 +1,8 @@
 import Toast from 'react-native-toast-message';
 import {
     Platform,
-    Linking
+    Linking,
+    Alert
 } from 'react-native';
 import userDefaults from 'react-native-user-defaults'
 import { setLaunchCleverTapId } from '@clevertap/clevertap-expo-plugin';
@@ -95,17 +96,38 @@ export const set_userProfileWithNestedProperties = () => {
 };
 
 // Identity_Management
-export const onUser_Login = () => {
-    showToast('User Profile Updated');
+// App group shared with the Notification Service Extension. Must match iosPushAppGroup in app.json.
+const PUSH_APP_GROUP = 'group.com.clevertap.BeardedRobot';
 
+// Saves the profile where the extension reads it, so a push impression lands on this user.
+// keySuffix is '' for the default account and `_<accountId>` for an additionalInstances account.
+const saveProfileForPushImpression = (profile, keySuffix = '') => {
+    if (Platform.OS !== 'ios') return;
+    const keys = { Name: 'CTProfileName', Email: 'CTProfileEmail', Identity: 'CTProfileIdentity' };
+    Object.keys(keys).forEach((field) => {
+        const key = keys[field] + keySuffix;
+        userDefaults.set(key, profile[field], PUSH_APP_GROUP, (err) => {
+            console.log(err ? `Failed to save ${key}: ${err}` : `Saved ${key}: ${profile[field]}`);
+        });
+    });
+};
+
+export const onUser_Login = () => {
+    // A new Identity on every press, so each login creates a brand new profile.
+    const stamp = new Date().getTime();
+    const profile = {
+        Name: `Expo Default ${stamp}`,
+        Identity: `expo-default-${stamp}`,
+        Email: `expo.default.${stamp}@test.com`,
+    };
     // On user Login
     CleverTap.onUserLogin({
-        Name: 'testUserA1',
-        Identity: new Date().getTime() + '',
-        Email: new Date().getTime() + 'testmobile@test.com',
+        ...profile,
         custom1: 123,
         birthdate: new Date('1992-12-22T06:35:31'),
     });
+    saveProfileForPushImpression(profile);
+    showToast('onUserLogin', profile.Identity);
 };
 export const onUser_LoginWithNestedProperties = () => {
     const profile = {
@@ -668,6 +690,16 @@ export const removeCleverTapAPIListeners = () => {
     showToast('Listeners removed successfully');
 };
 
+// The iOS push payload carries the campaign id as W$id, Android as wzrk_id.
+const pushCampaignId = (event) => event?.['W$id'] ?? event?.wzrk_id;
+
+// Test aid: leaves a trace of which listener got a push click, readable after a cold start.
+const recordPushClickForTest = (listener, event) => {
+    if (Platform.OS !== 'ios') return;
+    const value = `${new Date().toISOString()} | ${pushCampaignId(event)} | acct=${event?.wzrk_acct_id}`;
+    userDefaults.set(`CTTestPushClick_${listener}`, value, PUSH_APP_GROUP, () => {});
+};
+
 export const addCleverTapAPIListeners = (fromClick) => {
     // Add listeners for CleverTap Events
     CleverTap.addListener(CleverTap.CleverTapProfileDidInitialize, event => {
@@ -745,7 +777,16 @@ export const addCleverTapAPIListeners = (fromClick) => {
             CleverTap.CleverTapPushNotificationClicked,
             event,
         );
+        recordPushClickForTest('default', event);
     });
+    if (!fromClick) {
+        // Added at startup so a push tap that cold starts the app reaches account B's listener.
+        launchAccount().addListener(CleverTap.CleverTapPushNotificationClicked, event => {
+            console.log('Account B CleverTapPushNotificationClicked (startup listener) ->', event);
+            recordPushClickForTest('B', event);
+            Alert.alert('Account B push clicked', `${pushCampaignId(event)} from ${event?.wzrk_acct_id}`);
+        });
+    }
     CleverTap.addListener(
         CleverTap.CleverTapPushPermissionResponseReceived,
         event => {
@@ -967,17 +1008,235 @@ export const multiInstance_getLaunchInstance = () => {
 export const multiInstance_recordEvent = () => {
     const handle = launchAccount();
     handle.recordEvent('Insurance Bought', { plan: 'gold', amount: 4999, autoRenew: true });
-    showToast('Multi Instance', `recorded "Insurance Bought" on ${handle.accountId}`);
+    // Trigger events for the push impression campaigns on account B.
+    handle.recordEvent('Product viewed', {});
+    handle.recordEvent('Product rated', {});
+    showToast('Multi Instance', `recorded "Insurance Bought", "Product viewed" and "Product rated" on ${handle.accountId}`);
+};
+
+// "Charged" is a reserved event, so it goes through recordChargedEvent. "ChargedCustom" is a plain event.
+export const multiInstance_recordCharged = () => {
+    const handle = launchAccount();
+    handle.recordChargedEvent(
+        { totalValue: 20, category: 'books', purchase_date: new Date() },
+        [
+            { title: 'book1', author: 'ABC' },
+            { title: 'book2', author: 'XYZ' },
+        ],
+    );
+    handle.recordEvent('ChargedCustom', { totalValue: 20, category: 'books' });
+    showToast('Multi Instance', `recorded "Charged" and "ChargedCustom" on ${handle.accountId}`);
+};
+
+const parseDisplayUnit = (unit) => (typeof unit === 'string' ? JSON.parse(unit) : unit);
+const displayUnitLabel = (unit) =>
+    `${unit.wzrk_id} | ${unit.content?.[0]?.title?.text} | ${unit.content?.[0]?.message?.text}`;
+
+let displayUnitListenerAdded = false;
+
+// Each account has its own Native Display units. Lists account B's next to the default account's,
+// in the log and on screen.
+export const multiInstance_displayUnits = () => {
+    const handle = launchAccount();
+    if (!displayUnitListenerAdded) {
+        displayUnitListenerAdded = true;
+        handle.addListener(CleverTap.CleverTapDisplayUnitsLoaded, (event) => {
+            const units = (event?.displayUnits || []).map(parseDisplayUnit).map(displayUnitLabel);
+            console.log('[DisplayUnitsB listener] CleverTapDisplayUnitsLoaded ->', JSON.stringify(units));
+        });
+    }
+    handle.getAllDisplayUnits((err, res) => {
+        const accountB = (res || []).map(parseDisplayUnit).map(displayUnitLabel);
+        console.log(`[DisplayUnits] account B ${handle.accountId} ->`, JSON.stringify(accountB));
+        CleverTap.getAllDisplayUnits((err2, res2) => {
+            const defaults = (res2 || []).map(parseDisplayUnit).map(displayUnitLabel);
+            console.log('[DisplayUnits] default account ->', JSON.stringify(defaults));
+            Alert.alert(
+                'Native Display units',
+                `Account B (${accountB.length}):\n${accountB.join('\n') || 'none'}\n\n` +
+                `Default (${defaults.length}):\n${defaults.join('\n') || 'none'}`
+            );
+        });
+    });
+};
+
+export const multiInstance_displayUnitEvents = () => {
+    const handle = launchAccount();
+    handle.getAllDisplayUnits((err, res) => {
+        const first = (res || []).map(parseDisplayUnit)[0];
+        if (!first) {
+            console.log('[DisplayUnitEvents] account B has no unit');
+            showToast('Multi Instance', 'account B has no Native Display unit');
+            return;
+        }
+        handle.pushDisplayUnitViewedEventForID(first.wzrk_id);
+        handle.pushDisplayUnitClickedEventForID(first.wzrk_id);
+        console.log('[DisplayUnitEvents] viewed and clicked on account B ->', displayUnitLabel(first));
+        showToast('Multi Instance', `viewed and clicked ${first.wzrk_id} on ${handle.accountId}`);
+    });
 };
 
 export const multiInstance_onUserLogin = () => {
     const handle = launchAccount();
-    handle.onUserLogin({
-        Name: 'Jane Insurance',
-        Identity: 'jane.insurance-001',
-        Email: 'jane.insurance@example.com'
+    // A new Identity on every press, so each login creates a brand new profile.
+    const stamp = new Date().getTime();
+    const profile = {
+        Name: `Expo Extra ${stamp}`,
+        Identity: `expo-extra-${stamp}`,
+        Email: `expo.extra.${stamp}@test.com`
+    };
+    handle.onUserLogin(profile);
+    // Account B's own keys, e.g. CTProfileIdentity_<accountId>. The default keys are not used for it.
+    saveProfileForPushImpression(profile, `_${handle.accountId}`);
+    showToast('Multi Instance', `onUserLogin ${profile.Identity} on ${handle.accountId}`);
+};
+
+// Account B lists Email in customIdentifiers, so a new Email alone switches its profile.
+// The default account is logged before and after to show it is not affected.
+export const multiInstance_onUserLoginEmailOnly = () => {
+    const handle = launchAccount();
+    const logIds = (label) => {
+        handle.getCleverTapID((err, res) => console.log(`[EmailLogin] ${label} account B CleverTapID ->`, res));
+        CleverTap.getCleverTapID((err, res) => console.log(`[EmailLogin] ${label} default CleverTapID ->`, res));
+    };
+    logIds('before');
+    const email = `expo.extra.email.${new Date().getTime()}@test.com`;
+    handle.onUserLogin({ Email: email });
+    console.log('[EmailLogin] onUserLogin on account B with Email ->', email);
+    setTimeout(() => logIds('after'), 3000);
+    showToast('Multi Instance', `onUserLogin ${email} on ${handle.accountId}`);
+};
+
+// Test only: login on account B with Identity and Phone, the identityKeys under test.
+export const multiInstance_onUserLoginIdentityPhone = () => {
+    const handle = launchAccount();
+    const logId = (label) =>
+        handle.getCleverTapID((err, res) => console.log(`[IdPhoneLogin] ${label} account B CleverTapID ->`, res));
+    logId('before');
+    const stamp = new Date().getTime();
+    const profile = { Identity: `expo-idphone-${stamp}`, Phone: `+9199${String(stamp).slice(-8)}` };
+    handle.onUserLogin(profile);
+    console.log('[IdPhoneLogin] onUserLogin on account B ->', JSON.stringify(profile));
+    setTimeout(() => logId('after'), 3000);
+    showToast('Multi Instance', `onUserLogin ${profile.Identity} on ${handle.accountId}`);
+};
+
+// Each account has its own inbox. Logs the message ids of account B and of the default account.
+export const multiInstance_compareInbox = () => {
+    const handle = launchAccount();
+    // Id and title of each message, so the log can be matched with the inbox screen.
+    const ids = (messages) => (messages || []).map((message) => {
+        const parsed = typeof message === 'string' ? JSON.parse(message) : message;
+        const title = parsed.msg?.content?.[0]?.title?.text;
+        return `${parsed.id || parsed._id} | ${title}`;
     });
-    showToast('Multi Instance', `onUserLogin on ${handle.accountId}`);
+    handle.initializeInbox();
+    CleverTap.initializeInbox();
+    setTimeout(() => {
+        handle.getAllInboxMessages((err, res) => {
+            console.log(`[Inbox] account B ${handle.accountId} ->`, JSON.stringify(ids(res)));
+        });
+        CleverTap.getAllInboxMessages((err, res) => {
+            console.log('[Inbox] default account ->', JSON.stringify(ids(res)));
+        });
+    }, 3000);
+    showToast('Multi Instance', 'inbox ids of both accounts logged');
+};
+
+// Opens the inbox screen of account B. The App Inbox section opens the default account's.
+export const multiInstance_showInbox = () => {
+    const handle = launchAccount();
+    handle.initializeInbox();
+    handle.showInbox({
+        navBarTitle: `Inbox of ${handle.accountId}`,
+        navBarTitleColor: '#FF0000',
+        navBarColor: '#FFFFFF',
+        inboxBackgroundColor: '#AED6F1',
+        backgroundColor: '#ffffff',
+    });
+};
+
+const parseInboxMessage = (message) => (typeof message === 'string' ? JSON.parse(message) : message);
+const inboxMessageLabel = (message) => `${message.id || message._id} | ${message.msg?.content?.[0]?.title?.text}`;
+
+// Inbox listeners on the handle fire for account B only, never for the default account.
+export const multiInstance_inboxListeners = () => {
+    const handle = launchAccount();
+    [
+        CleverTap.CleverTapInboxDidInitialize,
+        CleverTap.CleverTapInboxMessagesDidUpdate,
+        CleverTap.CleverTapInboxMessageTapped,
+        CleverTap.CleverTapInboxMessageButtonTapped,
+    ].forEach((eventName) => {
+        handle.addListener(eventName, (event) => {
+            console.log(`[InboxB listener] ${eventName} ->`, JSON.stringify(event));
+        });
+    });
+    handle.initializeInbox();
+    showToast('Multi Instance', `inbox listeners added on ${handle.accountId}`);
+};
+
+// Total and unread counts of account B next to the default account's.
+export const multiInstance_inboxCounts = (label = 'now') => {
+    const handle = launchAccount();
+    handle.getInboxMessageCount((err, total) => {
+        handle.getInboxMessageUnreadCount((err2, unread) => {
+            console.log(`[InboxCounts] ${label} account B total=${total} unread=${unread}`);
+        });
+    });
+    CleverTap.getInboxMessageCount((err, total) => {
+        CleverTap.getInboxMessageUnreadCount((err2, unread) => {
+            console.log(`[InboxCounts] ${label} default total=${total} unread=${unread}`);
+        });
+    });
+};
+
+export const multiInstance_inboxMarkRead = () => {
+    const handle = launchAccount();
+    multiInstance_inboxCounts('before markRead');
+    handle.getUnreadInboxMessages((err, res) => {
+        const first = (res || []).map(parseInboxMessage)[0];
+        if (!first) {
+            console.log('[InboxMarkRead] account B has no unread message');
+            return;
+        }
+        handle.markReadInboxMessageForId(first.id || first._id);
+        console.log('[InboxMarkRead] marked read on account B ->', inboxMessageLabel(first));
+        setTimeout(() => multiInstance_inboxCounts('after markRead'), 2000);
+    });
+    showToast('Multi Instance', 'marked first unread message read on account B');
+};
+
+export const multiInstance_inboxDelete = () => {
+    const handle = launchAccount();
+    multiInstance_inboxCounts('before delete');
+    handle.getAllInboxMessages((err, res) => {
+        const first = (res || []).map(parseInboxMessage)[0];
+        if (!first) {
+            console.log('[InboxDelete] account B has no message');
+            return;
+        }
+        handle.deleteInboxMessageForId(first.id || first._id);
+        console.log('[InboxDelete] deleted on account B ->', inboxMessageLabel(first));
+        setTimeout(() => multiInstance_inboxCounts('after delete'), 2000);
+    });
+    showToast('Multi Instance', 'deleted first message on account B');
+};
+
+export const multiInstance_showInboxWithTabs = () => {
+    const handle = launchAccount();
+    handle.initializeInbox();
+    handle.showInbox({
+        tabs: ['Offers', 'Promotions'],
+        navBarTitle: `Inbox of ${handle.accountId}`,
+        navBarTitleColor: '#FF0000',
+        navBarColor: '#FFFFFF',
+        inboxBackgroundColor: '#AED6F1',
+        unselectedTabColor: '#0000FF',
+        selectedTabColor: '#FF0000',
+        selectedTabIndicatorColor: '#000000',
+        firstTabTitle: 'First Tab',
+    });
 };
 
 export const multiInstance_profileSet = () => {
@@ -1016,6 +1275,22 @@ const CUSTOM_ID_ACCOUNT = {
     accountId: 'YOUR CUSTOM ID ACCT ID',
     accountToken: 'YOUR CUSTOM ID ACCT TOKEN',
     region: 'YOUR CUSTOM ID ACCT REGION'
+};
+
+// Removes the saved ID. From the next launch the account is not created at launch any more.
+export const multiInstance_removeLaunchCleverTapId = () => {
+    setLaunchCleverTapId(CUSTOM_ID_ACCOUNT.accountId, null);
+    console.log('[CustomId] removed saved CleverTap ID for', CUSTOM_ID_ACCOUNT.accountId);
+    showToast('Multi Instance', `removed saved CleverTap ID for ${CUSTOM_ID_ACCOUNT.accountId}`);
+};
+
+// Test aid for an account B entry that has useCustomCleverTapId: saves its ID so the plugin
+// creates it at the next launch. Only the account id is needed here, not its token.
+export const multiInstance_saveLaunchCleverTapIdForB = () => {
+    const cleverTapId = 'CUST-B-067';
+    setLaunchCleverTapId(LAUNCH_ACCOUNT_ID, cleverTapId);
+    console.log('[CustomId] saved launch CleverTap ID for', LAUNCH_ACCOUNT_ID, cleverTapId);
+    showToast('Multi Instance', `saved ${cleverTapId} for ${LAUNCH_ACCOUNT_ID}`);
 };
 
 export const multiInstance_customIdLaunchAccount = async () => {

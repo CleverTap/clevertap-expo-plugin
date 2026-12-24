@@ -5,8 +5,7 @@ import {
 import { CleverTapPluginProps } from "../../types/types";
 import { CleverTapLog } from "../../support/CleverTapLog";
 import { NotificationCategory } from "../../types/iOSTypes";
-import { IOS_SUPPORTED_IDENTIFIERS } from "./IOSConstants";
-import { getNativeAdditionalInstances, parseCustomIdentifiers, warnIfLaunchConfigsUnsupported } from "../additionalInstances";
+import { getNativeAdditionalInstances, parseCustomIdentifiers, toIosIdentityKeys, warnIfLaunchConfigsUnsupported } from "../additionalInstances";
 
 interface NotificationProps {
   [key: string]: any;  // Allow dynamic keys with any value type
@@ -37,15 +36,8 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
     }
     if (clevertapProps.customIdentifiers !== undefined) {
       const customIdentifiers = parseCustomIdentifiers(clevertapProps.customIdentifiers);
-      // Match in any case like the Android SDK, and write the spelling the iOS SDK expects.
       // Unknown keys are left out, since the iOS SDK would drop them and save an empty list.
-      const matchedIdentifiers = customIdentifiers
-        .map((key) => IOS_SUPPORTED_IDENTIFIERS.find((supported) => supported.toLowerCase() === key.toLowerCase()))
-        .filter((key): key is string => key !== undefined);
-      const supportedIdentifiers = [...new Set(matchedIdentifiers)];
-      if (matchedIdentifiers.length !== customIdentifiers.length) {
-        CleverTapLog.error(`customIdentifiers "${customIdentifiers.join(',')}" has unsupported keys. Supported: ${IOS_SUPPORTED_IDENTIFIERS.join(", ")}`);
-      }
+      const supportedIdentifiers = toIosIdentityKeys(customIdentifiers);
       // An empty list would make the iOS SDK cache "" as the identity keys, so skip it.
       if (supportedIdentifiers.length > 0) {
         config.modResults.CleverTapIdentifiers = supportedIdentifiers;

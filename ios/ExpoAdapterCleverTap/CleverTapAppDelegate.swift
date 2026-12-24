@@ -13,6 +13,10 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
     /// True until the app first becomes active. A push tap that arrives before then launched the app.
     private var isLaunching = true
 
+    /// Deep link of the last tapped push from an `additionalInstances` account. `handleOpenURL:`
+    /// alone tracks it on the default account, so it is kept briefly to track it on the sender.
+    private var pendingPushDeepLink: (url: String, accountId: String, tappedAt: Date)?
+
     private var isPushInForegroundEnabled: Bool {
         let notificationProps = Bundle.main.infoDictionary?["CTExpoNotificationProps"] as? [String: Any]
         return notificationProps?["EnablePushInForeground"] as? Bool ?? false
@@ -103,9 +107,34 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
     /// Without a window scene in the manifest `autoIntegrate` handles it, so skip to avoid tracking twice.
     public func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         if usesWindowScenes {
-            CleverTap.handleOpen(url)
+            if let instance = pushAccountInstance(for: url) {
+                instance.handleOpen(url, sourceApplication: nil)
+            } else {
+                CleverTap.handleOpen(url)
+            }
         }
         return false
+    }
+
+    /// The account whose push tap just opened `url`, or nil for any other link.
+    private func pushAccountInstance(for url: URL) -> CleverTap? {
+        guard let pending = pendingPushDeepLink else { return nil }
+        pendingPushDeepLink = nil
+        // The SDK opens the link right after the tap. Later links with the same URL are not from it.
+        guard pending.url == url.absoluteString, Date().timeIntervalSince(pending.tappedAt) < 10 else { return nil }
+        return CleverTap.getGlobalInstance(pending.accountId)
+    }
+
+    private func rememberPushDeepLink(from response: UNNotificationResponse) {
+        let userInfo = response.notification.request.content.userInfo
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let deepLink = userInfo["wzrk_dl"] as? String,
+              let accountId = userInfo["wzrk_acct_id"] as? String,
+              accountId != Bundle.main.object(forInfoDictionaryKey: "CleverTapAccountID") as? String else {
+            pendingPushDeepLink = nil
+            return
+        }
+        pendingPushDeepLink = (deepLink, accountId, Date())
     }
 
     /// True when Info.plist declares a window scene. A manifest with only other scene roles
@@ -121,6 +150,7 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
     /// That attached code runs before this body and reports the tap
     public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         setLaunchDeepLinkIfNeeded(from: response)
+        rememberPushDeepLink(from: response)
 
         let selector = #selector(UNUserNotificationCenterDelegate.userNotificationCenter(_:didReceive:withCompletionHandler:))
 

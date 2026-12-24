@@ -15,7 +15,7 @@ All notable changes to this project will be documented in this file.
   - Adds support for CleverTap Huawei Push SDK [1.6.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTHUAWEIPUSHCHANGELOG.md#version-160-december-3-2026)
   - Passes the `additionalInstances` accounts to `CleverTapRnAPI.initReactNativeIntegration` as launch configs.
   - Fixes Android build failures in apps that also use a library reading the `media3Version` Gradle property, such as `react-native-video`. The plugin now writes its media3 version as `clevertapMedia3Version` and removes the old property it wrote in earlier versions.
-  - Fixes deep links not being tracked when they open an app that is already running. The plugin now passes links received in `onNewIntent` to the CleverTap SDK.
+  - Fixes deep links not being tracked when they open an app that is already running. The plugin now passes links received in `onNewIntent` to the CleverTap SDK. The link is tracked on the account named by the push's `wzrk_acct_id`, or by a `wzrk_acct_id` query parameter in the link, the same way the CleverTap Android SDK chooses the account at cold start.
 
 #### iOS Platform ####
   - Adds support for CleverTap iOS SDK [7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026), resolved transitively through `clevertap-react-native`.
@@ -23,12 +23,13 @@ All notable changes to this project will be documented in this file.
   - Passes the `additionalInstances` accounts to `CleverTapReactManager applicationDidLaunchWithOptions:launchConfigs:`.
   - Fixes deep links not being tracked on Expo SDK 58, where apps use the UIKit scene life cycle. The plugin now passes URLs opened through `application:openURL:options:` to the CleverTap SDK itself.
   - Fixes `CleverTap.getInitialUrl` returning nothing on Expo SDK 58 when the app is launched by tapping a push notification with a deep link.
+  - Tracks the deep link of a push from an `additionalInstances` account on that account. The CleverTap iOS SDK tracks a link with no `wzrk_acct_id` query parameter on the default account, so these links were counted there. Applies to apps using the UIKit scene life cycle, which is the default from Expo SDK 58.
   - Fixes `customIdentifiers` being split on spaces instead of commas, so a documented value like `"Email,Phone"` reached Info.plist as one invalid `CleverTapIdentifiers` entry and `onUserLogin` did not switch profiles. Comma and space separated values both work now. Apps already installed with the old value keep the identifiers the CleverTap iOS SDK saved on first use.
+  - Accepts `customIdentifiers` keys in any letter case, for the default account and for `additionalInstances` accounts, the same as on Android. The plugin writes them as `Identity`, `Email` and `Phone`, the only spelling the CleverTap iOS SDK accepts. Before, a value like `"email,phone"` was dropped by the SDK and `onUserLogin` did not identify users by those keys. Unsupported keys are left out and the plugin logs an error for them.
 
 #### Fixed
 - Fixes Android 12 and later sending a push tap to the default account when the app was already running in the background. The tap is now recorded on the account named by `wzrk_acct_id`, so pushes from `additionalInstances` accounts reach their own account and listeners.
 - Fixes the Notification Service Extension recording push impressions from other accounts on the default account. With `enablePushImpression`, an impression is now recorded on the `additionalInstances` account named by `wzrk_acct_id`, and skipped for accounts the extension does not know. Before recording, the extension logs in the profile the app saved in the app group for that account, using the `CTProfileName`, `CTProfileEmail`, `CTProfileIdentity` and `CTProfilePhone` keys followed by `_<accountId>`.
-- `customIdentifiers` keys are now trimmed on both platforms, and Android receives a clean comma-separated value.
 - Fixes `pod install` failing with an unparseable `project.pbxproj` when `accountId`, `accountToken`, `accountRegion`, `proxyDomain`, `spikyProxyDomain` or `iosPushAppGroup` contains spaces or other special characters while push impressions are enabled. These values are now quoted in the Notification Service Extension build settings.
 
 ### [Version 1.1.0](https://github.com/CleverTap/clevertap-expo-plugin/releases/tag/1.1.0) (September 7 2026)
