@@ -38,16 +38,16 @@
       [
         "@clevertap/clevertap-expo-plugin",
         {
-          "accountId": "449-RW6-794Z",
-          "accountToken": "602-c44",
-          "accountRegion": "eu1",
+          "accountId": "YOUR ACCT ID",
+          "accountToken": "YOUR ACCT TOKEN",
+          "accountRegion": "YOUR ACCT REGION",
           "disableAppLaunchedEvent": false,
           "logLevel": 3,
           "additionalInstances": [
             {
-              "accountId": "W9R-486-4W5Z",
-              "accountToken": "6b4-2c0",
-              "accountRegion": "eu1",
+              "accountId": "YOUR SECOND ACCT ID",
+              "accountToken": "YOUR SECOND ACCT TOKEN",
+              "accountRegion": "YOUR SECOND ACCT REGION",
               "logLevel": 3,
               "customIdentifiers": ["Email", "Identity"]
             },

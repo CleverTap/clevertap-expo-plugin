@@ -979,7 +979,7 @@ export const printDisplayUnit = (element) => {
 
 // Must match additionalInstances[0].accountId in app.json. The plugin creates this account
 // natively at launch, so JS only picks it up with getInstance, never createInstance.
-const LAUNCH_ACCOUNT_ID = 'W9R-486-4W5Z';
+const LAUNCH_ACCOUNT_ID = 'YOUR SECOND ACCT ID';
 
 // An account whose credentials are only known at runtime is created from JS instead.
 const RUNTIME_ACCOUNT_CONFIG = {

@@ -52,10 +52,9 @@ export type CleverTapPluginProps = {
    */
   customIdentifiers?: string | string[];
   /**
-   * (optional) Extra CleverTap accounts created at app launch, next to the default account above.
-   * Each one is created natively before any screen is shown, so it receives the push tap that
-   * cold-started the app and its launch-time content. In JS, use `CleverTap.getInstance(accountId)`
-   * for these accounts, never `createInstance`. Requires clevertap-react-native 4.4.0 or later.
+   * (optional) Extra CleverTap accounts created natively at app launch, so they get the push tap
+   * that cold-started the app. In JS use `CleverTap.getInstance(accountId)`, not `createInstance`.
+   * Requires clevertap-react-native 4.4.0 or later.
    */
   additionalInstances?: CleverTapAdditionalInstance[];
 
@@ -122,10 +121,9 @@ export type CleverTapAdditionalInstance = {
    */
   enablePersonalization?: boolean;
   /**
-   * (optional) The account uses a custom CleverTap ID. The ID is handed over at runtime with
-   * `setLaunchCleverTapId(accountId, id)` from `@clevertap/clevertap-expo-plugin`. Until an ID
-   * is saved, the account is not created at launch and the app creates it from JS with
-   * `createInstance({ useCustomCleverTapId: true, cleverTapId })`.
+   * (optional) The account uses a custom CleverTap ID, saved at runtime with
+   * `setLaunchCleverTapId(accountId, id)`. Until one is saved the account is not created at
+   * launch, so create it from JS with `createInstance({ useCustomCleverTapId: true, cleverTapId })`.
    */
   useCustomCleverTapId?: boolean;
   android?: {

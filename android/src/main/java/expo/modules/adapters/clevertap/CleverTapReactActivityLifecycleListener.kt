@@ -46,12 +46,17 @@ class CleverTapReactActivityLifecycleListener(private val activityContext: Conte
 
         // The Android SDK tracks deep links only in onActivityCreated. A link that arrives while
         // the app is running comes here instead, so pass it on or it is never tracked.
+        // Same account choice as the SDK's cold start: the push's wzrk_acct_id, else the link's own.
         intent.data?.also { uri ->
-            val cleverTapDefaultInstance = CleverTapAPI.getDefaultInstance(activityContext.applicationContext)
+            val context = activityContext.applicationContext
             val accountId = intent.extras?.getString("wzrk_acct_id")
-            if (accountId == null || accountId == cleverTapDefaultInstance?.accountId) {
-                cleverTapDefaultInstance?.pushDeepLink(uri)
+                ?: runCatching { uri.getQueryParameter("wzrk_acct_id") }.getOrNull()
+            val instance = if (accountId == null) {
+                CleverTapAPI.getDefaultInstance(context)
+            } else {
+                CleverTapAPI.getGlobalInstance(context, accountId)
             }
+            instance?.pushDeepLink(uri)
         }
 
         val payload = intent.extras
