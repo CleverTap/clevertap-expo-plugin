@@ -42,7 +42,11 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
       // An empty list would make the iOS SDK cache "" as the identity keys, so skip it.
       if (supportedIdentifiers.length > 0) {
         config.modResults.CleverTapIdentifiers = supportedIdentifiers;
-        CleverTapLog.log(`Configuring app with custom identifiers: ${supportedIdentifiers.join(',')}`);
+        CleverTapLog.log(`Configuring app with custom identifiers: ${supportedIdentifiers.join(", ")}`);
+      } else {
+        // No valid key. Remove a value left by an earlier prebuild, so Info.plist matches the config.
+        delete config.modResults.CleverTapIdentifiers;
+        CleverTapLog.error(`customIdentifiers "${clevertapProps.customIdentifiers}" has no supported key. CleverTapIdentifiers was not written to Info.plist.`);
       }
     }
     if (clevertapProps.disableAppLaunchedEvent) {
