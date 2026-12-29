@@ -2,7 +2,7 @@ import { ConfigPlugin } from '@expo/config-plugins';
 import { CleverTapPluginProps } from "../types/types";
 import { withCleverTapIos } from './withClevertapIos';
 import { withCleverTapAndroid } from './withCleverTapAndroid';
-import { validateAdditionalInstances } from './additionalInstances';
+import { validateAdditionalInstances, warnIfPlatformDefaultsDiffer } from './additionalInstances';
 
 const withClevertap: ConfigPlugin<CleverTapPluginProps> = (config, props) => {
   // if props are undefined, throw error
@@ -19,6 +19,7 @@ const withClevertap: ConfigPlugin<CleverTapPluginProps> = (config, props) => {
     throw new Error('CleverTap accountToken is required but was not specified in the config');
   }
   validateAdditionalInstances(props);
+  warnIfPlatformDefaultsDiffer(props);
   config = withCleverTapAndroid(config, props);
   config = withCleverTapIos(config, props);
   return config;

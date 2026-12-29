@@ -16,6 +16,46 @@ const PLATFORM_BOOLEAN_KEYS = {
     android: ['useGoogleAdId', 'backgroundSync'],
     ios: ['disableIDFV', 'enableFileProtection'],
 } as const;
+const KNOWN_KEYS: readonly string[] = ['accountId', 'accountToken', ...STRING_KEYS, ...BOOLEAN_KEYS,
+    'logLevel', 'encryptionLevel', 'customIdentifiers', 'android', 'ios'];
+
+// Names `createInstance` uses in JS, or keys put at the wrong level, and what to write here.
+const KEY_HINTS: { [key: string]: string } = {
+    region: 'Use "accountRegion".',
+    identityKeys: 'Use "customIdentifiers".',
+    cleverTapId: 'Set "useCustomCleverTapId": true and pass the ID at runtime with setLaunchCleverTapId.',
+    useGoogleAdId: 'Put it inside "android".',
+    backgroundSync: 'Put it inside "android".',
+    disableIDFV: 'Put it inside "ios".',
+    enableFileProtection: 'Put it inside "ios".',
+};
+
+function keyHint(key: string, known: readonly string[]): string {
+    const sameLetters = known.find(knownKey => knownKey.toLowerCase() === key.toLowerCase());
+    if (sameLetters) {
+        return ` Did you mean "${sameLetters}"?`;
+    }
+    return KEY_HINTS[key] ? ` ${KEY_HINTS[key]}` : '';
+}
+
+// A misspelled key would be dropped silently, e.g. useCustomClevertapId or region.
+function assertKnownKeys(keys: string[], known: readonly string[], field: (key: string) => string): void {
+    for (const key of keys) {
+        if (!known.includes(key)) {
+            throw new Error(`${field(key)} is not a known key.${keyHint(key, known)} Known keys: ${known.join(', ')}`);
+        }
+    }
+}
+
+/**
+ * One prebuild log line per extra account: what the native code will apply. Never the token.
+ */
+export function describeAdditionalInstance(instance: NativeAdditionalInstance): string {
+    const settings = Object.keys(instance)
+        .filter(key => key !== 'accountId' && key !== 'accountToken')
+        .map(key => `${key}=${Array.isArray(instance[key]) ? (instance[key] as string[]).join(',') : instance[key]}`);
+    return `${instance.accountId}: ${settings.length > 0 ? settings.join(', ') : 'no optional keys set'}`;
+}
 
 /**
  * Turns a `customIdentifiers` value into identity keys. Accepts an array such as
@@ -39,11 +79,11 @@ export function parseCustomIdentifiers(value: unknown, field = 'customIdentifier
  * The iOS SDK only accepts the exact spelling of an identity key and drops the rest without
  * a log. Match in any case like the Android SDK and return the spelling iOS expects.
  */
-export function toIosIdentityKeys(keys: string[], field = 'customIdentifiers'): string[] {
+export function toIosIdentityKeys(keys: string[], field = 'customIdentifiers', logUnsupported = true): string[] {
     const matched = keys
         .map(key => IOS_SUPPORTED_IDENTIFIERS.find(supported => supported.toLowerCase() === key.toLowerCase()))
         .filter((key): key is string => key !== undefined);
-    if (matched.length !== keys.length) {
+    if (logUnsupported && matched.length !== keys.length) {
         CleverTapLog.error(`${field} "${keys.join(',')}" has unsupported keys. Supported: ${IOS_SUPPORTED_IDENTIFIERS.join(', ')}`);
     }
     return [...new Set(matched)];
@@ -65,9 +105,10 @@ export function validateAdditionalInstances(props: CleverTapPluginProps): void {
     const seen = new Set<string>([props.accountId]);
     instances.forEach((instance, index) => {
         const field = (key: string) => `CleverTap additionalInstances[${index}].${key}`;
-        if (typeof instance !== 'object' || instance === null) {
+        if (typeof instance !== 'object' || instance === null || Array.isArray(instance)) {
             throw new Error(`CleverTap additionalInstances[${index}] must be an object`);
         }
+        assertKnownKeys(Object.keys(instance), KNOWN_KEYS, field);
         if (typeof instance.accountId !== 'string' || instance.accountId.trim() === '') {
             throw new Error(`${field('accountId')} must be a non-empty string`);
         }
@@ -103,9 +144,10 @@ export function validateAdditionalInstances(props: CleverTapPluginProps): void {
             if (block === undefined) {
                 continue;
             }
-            if (typeof block !== 'object' || block === null) {
+            if (typeof block !== 'object' || block === null || Array.isArray(block)) {
                 throw new Error(`${field(platform)} must be an object`);
             }
+            assertKnownKeys(Object.keys(block), PLATFORM_BOOLEAN_KEYS[platform], key => field(`${platform}.${key}`));
             for (const key of PLATFORM_BOOLEAN_KEYS[platform]) {
                 if (block[key] !== undefined && typeof block[key] !== 'boolean') {
                     throw new Error(`${field(`${platform}.${key}`)} must be a boolean`);
@@ -162,6 +204,33 @@ export function getNativeAdditionalInstances(
             }
         }
         return native;
+    });
+}
+
+let platformDefaultsWarned = false;
+
+/**
+ * Warns once per prebuild when an extra account leaves out a key that the default account
+ * turns on. The Android SDK copies the default account's value, the iOS SDK does not, so the
+ * two platforms would behave differently with no other sign of it.
+ */
+export function warnIfPlatformDefaultsDiffer(props: CleverTapPluginProps): void {
+    if (platformDefaultsWarned) {
+        return;
+    }
+    platformDefaultsWarned = true;
+
+    (props.additionalInstances ?? []).forEach((instance, index) => {
+        const account = `additionalInstances[${index}] "${instance.accountId}"`;
+        if (props.disableAppLaunchedEvent && instance.disableAppLaunchedEvent === undefined) {
+            CleverTapLog.error(`${account} does not set disableAppLaunchedEvent. On Android it copies the default account's value, ` +
+                'on iOS it uses the SDK default. Set it in the entry to get the same result on both platforms.');
+        }
+        if (props.encryptionInTransit && instance.encryptionInTransit === undefined) {
+            // Setting it in the entry would not help on iOS, see the README note on encryptionInTransit.
+            CleverTapLog.error(`${account} does not set encryptionInTransit. On Android it copies the default account's value, ` +
+                'on iOS it stays off for additionalInstances accounts.');
+        }
     });
 }
 

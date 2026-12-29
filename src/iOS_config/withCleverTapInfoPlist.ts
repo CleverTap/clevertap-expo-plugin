@@ -5,7 +5,7 @@ import {
 import { CleverTapPluginProps } from "../../types/types";
 import { CleverTapLog } from "../../support/CleverTapLog";
 import { NotificationCategory } from "../../types/iOSTypes";
-import { getNativeAdditionalInstances, parseCustomIdentifiers, toIosIdentityKeys, warnIfLaunchConfigsUnsupported } from "../additionalInstances";
+import { describeAdditionalInstance, getNativeAdditionalInstances,parseCustomIdentifiers, toIosIdentityKeys, warnIfLaunchConfigsUnsupported } from "../additionalInstances";
 
 interface NotificationProps {
   [key: string]: any;  // Allow dynamic keys with any value type
@@ -34,7 +34,8 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
       config.modResults.CleverTapSpikyProxyDomain = clevertapProps.spikyProxyDomain;
       CleverTapLog.log(`Configuring app with spikyProxyDomain: ${clevertapProps.spikyProxyDomain}`);
     }
-    if (clevertapProps.customIdentifiers !== undefined) {
+    // `!= null` so a null value is skipped like a missing one, as before.
+    if (clevertapProps.customIdentifiers != null) {
       const customIdentifiers = parseCustomIdentifiers(clevertapProps.customIdentifiers);
       // Unknown keys are left out, since the iOS SDK would drop them and save an empty list.
       const supportedIdentifiers = toIosIdentityKeys(customIdentifiers);
@@ -76,7 +77,8 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
     warnIfLaunchConfigsUnsupported(config.modRequest.projectRoot, clevertapProps);
     if (additionalInstances.length > 0) {
       config.modResults.CTExpoAdditionalInstances = additionalInstances;
-      CleverTapLog.log(`Configuring additional instances: ${additionalInstances.map(instance => instance.accountId).join(', ')}`);
+      additionalInstances.forEach(instance =>
+        CleverTapLog.log(`Configuring additional instance (iOS) ${describeAdditionalInstance(instance)}`));
     } else {
       delete config.modResults.CTExpoAdditionalInstances;
     }

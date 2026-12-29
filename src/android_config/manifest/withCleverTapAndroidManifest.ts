@@ -2,7 +2,7 @@ import { AndroidConfig, ConfigPlugin, withAndroidManifest } from 'expo/config-pl
 import { ExpoConfig } from 'expo/config';
 import { CleverTapPluginProps } from '../../../types/types';
 import { CleverTapLog } from "../../../support/CleverTapLog";
-import { getNativeAdditionalInstances, parseCustomIdentifiers, warnIfLaunchConfigsUnsupported } from '../../additionalInstances';
+import { describeAdditionalInstance, getNativeAdditionalInstances,parseCustomIdentifiers, warnIfLaunchConfigsUnsupported } from '../../additionalInstances';
 
 
 // Using helpers keeps error messages unified and helps cut down on XML format changes.
@@ -91,6 +91,8 @@ const METADATA_CONFIGS: MetadataConfig[] = [
         key: ADDITIONAL_INSTANCES_KEY,
         getValue: (props) => {
             const instances = getNativeAdditionalInstances(props, 'android');
+            instances.forEach(instance =>
+                CleverTapLog.log(`Configuring additional instance (Android) ${describeAdditionalInstance(instance)}`));
             return instances.length > 0 ? JSON.stringify(instances) : undefined;
         }
     },

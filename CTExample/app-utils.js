@@ -97,7 +97,7 @@ export const set_userProfileWithNestedProperties = () => {
 
 // Identity_Management
 // App group shared with the Notification Service Extension. Must match iosPushAppGroup in app.json.
-const PUSH_APP_GROUP = 'group.com.clevertap.BeardedRobot';
+const PUSH_APP_GROUP = 'group.com.clevertap.expoDemo';
 
 // Saves the profile where the extension reads it, so a push impression lands on this user.
 // keySuffix is '' for the default account and `_<accountId>` for an additionalInstances account.

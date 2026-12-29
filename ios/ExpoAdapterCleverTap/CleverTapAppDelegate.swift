@@ -82,6 +82,14 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
                 
         CTExpoAdditionalInstances.applicationDidLaunch(options: launchOptions)
 
+        // The SDK keeps one URL delegate per account, so the accounts created above need it too.
+        if let channels = plistDict?["CTExpoURLDelegateChannels"] as? [Int32], !channels.isEmpty {
+            let entries = plistDict?["CTExpoAdditionalInstances"] as? [[String: Any]] ?? []
+            for accountId in entries.compactMap({ $0["accountId"] as? String }) {
+                CleverTap.getGlobalInstance(accountId)?.setUrlDelegate(self)
+            }
+        }
+
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.isLaunching = false
         }
