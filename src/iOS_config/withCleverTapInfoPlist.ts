@@ -48,8 +48,12 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
       }
       if (supportedIdentifiers.length > 0) {
         config.modResults.CleverTapIdentifiers = supportedIdentifiers;
+        CleverTapLog.log(`Configuring app with custom identifiers: ${supportedIdentifiers.join(", ")}`);
+      } else {
+        // No valid key. Remove a value left by an earlier prebuild, so Info.plist matches the config.
+        delete config.modResults.CleverTapIdentifiers;
+        CleverTapLog.error(`customIdentifiers "${clevertapProps.customIdentifiers}" has no supported key. CleverTapIdentifiers was not written to Info.plist.`);
       }
-      CleverTapLog.log(`Configuring app with custom identifiers: ${clevertapProps.customIdentifiers}`);
     }
     if (clevertapProps.disableAppLaunchedEvent) {
       config.modResults.CleverTapDisableAppLaunched = clevertapProps.disableAppLaunchedEvent;
