@@ -3,6 +3,8 @@
   "version": "1.2.0",
   "description": "The CleverTap expo plugin enables integration of the CleverTap SDK into your Expo projects, to leverage CleverTap's features in your React Native applications.",
   "main": "./app.plugin.js",
+  "react-native": "./runtime/index.js",
+  "types": "./runtime/index.d.ts",
   "scripts": {
     "build": "rm -rf build && expo-module build",
     "android": "expo run:android",

@@ -9,7 +9,6 @@ import com.clevertap.android.sdk.ActivityLifecycleCallback
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.interfaces.NotificationHandler
-import com.clevertap.react.CleverTapRnAPI
 import expo.modules.core.interfaces.ApplicationLifecycleListener
 
 class CleverTapReactApplicationLifecycleListener : ApplicationLifecycleListener {
@@ -36,7 +35,7 @@ class CleverTapReactApplicationLifecycleListener : ApplicationLifecycleListener 
         }
 
         super.onCreate(application)
-        CleverTapRnAPI.initReactNativeIntegration(application)
+        AdditionalInstances.initReactNativeIntegration(application)
 
         if (enablePushTemplates) {
             try {
