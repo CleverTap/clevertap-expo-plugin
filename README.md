@@ -31,7 +31,7 @@ To ensure smooth integration of the CleverTap Expo plugin, please reference the 
 | 0.0.4                         | 53.0.0           | 0.79                 | 3.7.0                              |
 | 1.0.0                         | 55.0.0           | 0.83                 | 4.0.0                              |
 | 1.1.0                         | 57.0.0           | 0.86                 | 4.3.1                              |
-| 1.2.0                         | 58.0.0           | 0.88                 | 4.5.0                              |
+| 1.2.0                         | 58.0.0           | 0.88                 | 5.0.0                              |
 
 ## 🚀 Install and Integration
 

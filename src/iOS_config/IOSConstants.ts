@@ -1,6 +1,12 @@
 export const DEFAULT_BUNDLE_VERSION = '1';
 export const DEFAULT_BUNDLE_SHORT_VERSION = '1.0';
 export const TARGET_PODFILE_REGEX = /clevertap-react-native/;
+// CleverTap iOS SDK 7.9.2 and later are published only to CleverTap's specs repo, not CocoaPods
+// trunk. The CDN line stays because third-party pods still come from trunk.
+export const CLEVERTAP_PODSPECS_SOURCE = "https://github.com/CleverTap/podspecs.git";
+export const PODFILE_SOURCES_SNIPPET = `source '${CLEVERTAP_PODSPECS_SOURCE}'
+source 'https://cdn.cocoapods.org/'
+`;
 export const GROUP_IDENTIFIER_TEMPLATE_REGEX = /{{GROUP_IDENTIFIER}}/gm;
 export const BUNDLE_SHORT_VERSION_TEMPLATE_REGEX = /{{BUNDLE_SHORT_VERSION}}/gm;
 export const BUNDLE_VERSION_TEMPLATE_REGEX = /{{BUNDLE_VERSION}}/gm;

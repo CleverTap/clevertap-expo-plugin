@@ -77,7 +77,12 @@ const METADATA_CONFIGS: MetadataConfig[] = [
     },
     {
         key: 'CLEVERTAP_IDENTIFIER',
-        getValue: (props) => props.customIdentifiers
+        // Same split as iOS. The Android SDK splits on commas only and does not trim,
+        // so "Email, Phone" or "Email Phone" would lose Phone there.
+        getValue: (props) => {
+            const identityKeys = (props.customIdentifiers ?? '').split(/[\s,]+/).filter(Boolean);
+            return identityKeys.length > 0 ? identityKeys.join(',') : undefined;
+        }
     },
     {
         key: 'CLEVERTAP_NOTIFICATION_ICON',

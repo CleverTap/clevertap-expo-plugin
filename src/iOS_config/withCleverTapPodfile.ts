@@ -8,6 +8,8 @@ import { CleverTapPluginProps } from "../../types/types";
 import { CleverTapLog } from "../../support/CleverTapLog";
 import {
     TARGET_PODFILE_REGEX,
+    CLEVERTAP_PODSPECS_SOURCE,
+    PODFILE_SOURCES_SNIPPET,
     NSE_PODFILE_SNIPPET,
     NCE_PODFILE_SNIPPET,
     NCE_PODFILE_REGEX,
@@ -29,6 +31,12 @@ export const withCleverTapPod: ConfigPlugin<CleverTapPluginProps> = (config, cle
 
       // Read the Podfile
       let podfileContents = fs.readFileSync(podfilePath, 'utf-8');
+      // Prebuild regenerates the Podfile, so a hand edit is lost. Without this source
+      // `pod install` cannot find CleverTap-iOS-SDK 7.9.2 or later.
+      if (!podfileContents.includes(CLEVERTAP_PODSPECS_SOURCE)) {
+        podfileContents = PODFILE_SOURCES_SNIPPET + podfileContents;
+        fs.writeFileSync(podfilePath, podfileContents);
+      }
       // Add CleverTap's React native dependency if it doesn't already exist
       if (!podfileContents.match(TARGET_PODFILE_REGEX)) {
         podfileContents = podfileContents.replace(

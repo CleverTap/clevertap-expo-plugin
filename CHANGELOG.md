@@ -1,16 +1,23 @@
 # Change Log
 All notable changes to this project will be documented in this file.
 
-### [Version 1.2.0](https://github.com/CleverTap/clevertap-expo-plugin/releases/tag/1.2.0) (TODO(verify): release date)
+### [Version 1.2.0](https://github.com/CleverTap/clevertap-expo-plugin/releases/tag/1.2.0) (December 30 2026)
 
 #### Added
 - Adds support for Expo SDK [58.0.0](https://expo.dev/changelog/sdk-58) and React Native [0.88](https://github.com/facebook/react-native/releases/tag/v0.88.2)
+- Adds support for CleverTap React Native SDK [5.0.0](https://github.com/CleverTap/clevertap-react-native/blob/master/CHANGELOG.md#version-500-december-4-2026). On Android the plugin now installs CleverTap Android SDK 9.0.0, which React Native SDK 4.4.0 to 4.6.0 do not build with, so update `clevertap-react-native` to 5.0.0 together with the plugin.
 
 #### Android Platform ####
+  - Adds support for CleverTap Android SDK [9.0.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-900-december-3-2026)
+  - Adds support for CleverTap Push Templates SDK [2.8.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTPUSHTEMPLATESCHANGELOG.md#version-280-december-3-2026)
+  - Adds support for CleverTap Huawei Push SDK [1.6.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTHUAWEIPUSHCHANGELOG.md#version-160-december-3-2026)
   - Fixes Android build failures in apps that also use a library reading the `media3Version` Gradle property, such as `react-native-video`. The plugin now writes its media3 version as `clevertapMedia3Version` and removes the old property it wrote in earlier versions.
   - Fixes deep links not being tracked when they open an app that is already running. The plugin now passes links received in `onNewIntent` to the CleverTap SDK.
+  - Fixes `customIdentifiers` values with spaces, such as `"Email, Phone"` or `"Email Phone"`, giving different identity keys on Android than on iOS. The plugin now writes a clean comma separated list to the manifest.
 
 #### iOS Platform ####
+  - Adds support for CleverTap iOS SDK [7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026), resolved transitively through `clevertap-react-native`.
+  - Adds `source 'https://github.com/CleverTap/podspecs.git'` and `source 'https://cdn.cocoapods.org/'` to the generated Podfile. CleverTap iOS SDK 7.9.2 is published to CleverTap's specs repo and not to CocoaPods trunk, so `pod install` cannot find it without these lines.
   - Fixes deep links not being tracked on Expo SDK 58, where apps use the UIKit scene life cycle. The plugin now passes URLs opened through `application:openURL:options:` to the CleverTap SDK itself.
   - Fixes `CleverTap.getInitialUrl` returning nothing on Expo SDK 58 when the app is launched by tapping a push notification with a deep link.
   - Fixes `customIdentifiers` being split on spaces instead of commas, so a documented value like `"Email,Phone"` reached Info.plist as one invalid `CleverTapIdentifiers` entry and `onUserLogin` did not switch profiles. Comma and space separated values both work now. Apps already installed with the old value keep the identifiers the CleverTap iOS SDK saved on first use.
