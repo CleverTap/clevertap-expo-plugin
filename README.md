@@ -380,10 +380,10 @@ userDefaults.set("CTProfileName", 'testUserA1', "group.com.clevertap.expoDemo", 
 A push from one of the `additionalInstances` accounts is recorded on that account. Before recording it, the Notification Service Extension logs in the profile saved for that account, using the same four keys followed by `_<accountId>`:
 
 ```
-userDefaults.set("CTProfileIdentity_YOUR SECOND ACCT ID", 'insurance-user-001', "group.com.clevertap.expoDemo", (err, data) => {
-  if (!err) console.log('Saved CTProfileIdentity for the second account')
+userDefaults.set("CTProfileEmail_YOUR SECOND ACCT ID", 'insurance-user@example.com', "group.com.clevertap.expoDemo", (err, data) => {
+  if (!err) console.log('Saved CTProfileEmail for the second account')
 })
-//CTProfileName_<accountId>, CTProfileEmail_<accountId>, CTProfilePhone_<accountId>
+//CTProfileName_<accountId>, CTProfileIdentity_<accountId>, CTProfilePhone_<accountId>
 ...
 ```
 

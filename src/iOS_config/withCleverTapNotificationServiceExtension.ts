@@ -10,7 +10,7 @@ import { FileManager } from "./FileManager";
 import { CleverTapPluginProps } from "../../types/types";
 import NSUpdaterManager from "./NSUpdaterManager";
 import { CleverTapLog } from "../../support/CleverTapLog";
-import { getNativeAdditionalInstances } from "../additionalInstances";
+import { getNativeAdditionalInstances, parseCustomIdentifiers, toIosIdentityKeys } from "../additionalInstances";
 import {
     NSE_TARGET_NAME,
     NSE_EXT_FILES,
@@ -68,6 +68,11 @@ export const withCleverTapNSE: ConfigPlugin<CleverTapPluginProps> = (config, cle
             if (clevertapProps.ios?.notifications?.enablePushImpression) {
                 updatePushImpressionNSE(iosPath, clevertapProps);
                 await nseUpdater.updateAdditionalInstances(getNativeAdditionalInstances(clevertapProps, 'ios'));
+                // The app's Info.plist already logs unsupported keys, so stay quiet here.
+                if (clevertapProps.customIdentifiers != null) {
+                    await nseUpdater.updateIdentityKeys(
+                        toIosIdentityKeys(parseCustomIdentifiers(clevertapProps.customIdentifiers), 'customIdentifiers', false));
+                }
             }
 
             //Adds Rich media code

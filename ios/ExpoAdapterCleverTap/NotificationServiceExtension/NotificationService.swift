@@ -52,6 +52,15 @@ func recordAdditionalInstanceImpression(_ accountId: String, _ userInfo: [AnyHas
   } else {
     config = CleverTapInstanceConfig(accountId: accountId, accountToken: accountToken)
   }
+  // Same identity keys as in the app, else a profile saved with only Phone is never a login here.
+  // An empty list would make the SDK cache "no keys", so skip it.
+  let identityKeys = (entry["identityKeys"] ?? "").components(separatedBy: ",").filter { !$0.isEmpty }
+  if !identityKeys.isEmpty {
+    config.identityKeys = identityKeys
+  }
+  if let handshakeDomain = entry["handshakeDomain"] {
+    config.handshakeDomain = handshakeDomain
+  }
   let instance = CleverTap.instance(with: config)
   // Same as the default account, but with this account's own keys, e.g. CTProfileIdentity_<accountId>.
   // The default account's keys are never used here, so one account's user is never logged into another.
