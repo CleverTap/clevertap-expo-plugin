@@ -15,6 +15,19 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (void)applicationDidLaunchWithOptions:(nullable NSDictionary *)options;
 
+/**
+ * Whether the account can take a custom CleverTap ID. Like the SDK, which does not use a custom
+ * ID given for an account that is not set up for one, the ID is then not saved either.
+ */
++ (BOOL)isCustomIdAccount:(NSString *)accountId;
+
+/**
+ * Creates the `useCustomCleverTapId` account now, from its Info.plist entry and the given ID, so
+ * JS needs no second config for the first run. Main thread only, like every instance creation
+ * in clevertap-react-native. Returns YES when the account exists after the call.
+ */
++ (BOOL)createCustomIdAccount:(NSString *)accountId cleverTapID:(NSString *)cleverTapID;
+
 @end
 
 NS_ASSUME_NONNULL_END

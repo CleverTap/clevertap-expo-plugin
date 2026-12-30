@@ -121,10 +121,9 @@ export type CleverTapAdditionalInstance = {
    */
   enablePersonalization?: boolean;
   /**
-   * (optional) The account uses a custom CleverTap ID, saved at runtime with
-   * `setLaunchCleverTapId(accountId, id)`. Until one is saved the account is not created at
-   * launch, so create it from JS with `createInstance({ useCustomCleverTapId: true, cleverTapId })`
-   * and the same settings as this entry, e.g. `identityKeys` for `customIdentifiers`.
+   * (optional) The account uses a custom CleverTap ID, handed over at runtime with
+   * `setLaunchCleverTapId(accountId, id)`. That call creates the account from this entry.
+   * Until an ID is saved the account is not created at launch.
    */
   useCustomCleverTapId?: boolean;
   android?: {

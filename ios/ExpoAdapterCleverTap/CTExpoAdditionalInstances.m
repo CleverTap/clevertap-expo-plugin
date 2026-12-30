@@ -78,13 +78,13 @@ static NSNumber *CTExpoNumber(id value) {
         }
 
         // A custom ID is only known once the app has handed it over with setLaunchCleverTapId.
-        // Until then the account is not created at launch; the app creates it from JS.
+        // Until then the account is not created at launch; setLaunchCleverTapId creates it.
         NSString *cleverTapID = nil;
         if ([CTExpoNumber(entry[@"useCustomCleverTapId"]) boolValue]) {
             cleverTapID = CTExpoNonBlank(savedIds[config.accountId]);
             if (cleverTapID == nil) {
                 NSLog(@"clevertap-expo-plugin: No CleverTap ID saved for '%@' yet, not creating it at launch. "
-                      "Call setLaunchCleverTapId and create it from JS with createInstance for this run", config.accountId);
+                      "Call setLaunchCleverTapId to create it", config.accountId);
                 return;
             }
             config.useCustomCleverTapId = YES;
@@ -97,6 +97,59 @@ static NSNumber *CTExpoNumber(id value) {
 
     [(id<CTExpoReactManagerLaunchConfigs>)manager applicationDidLaunchWithOptions:options
                                                                     launchConfigs:launchConfigs];
+}
+
++ (nullable NSDictionary *)customIdEntry:(NSString *)accountId {
+    NSArray *entries = [[NSBundle mainBundle] objectForInfoDictionaryKey:kPlistKey];
+    for (id candidate in [entries isKindOfClass:[NSArray class]] ? entries : @[]) {
+        if ([candidate isKindOfClass:[NSDictionary class]]
+            && [candidate[@"accountId"] isEqual:accountId]
+            && [CTExpoNumber(candidate[@"useCustomCleverTapId"]) boolValue]) {
+            return candidate;
+        }
+    }
+    return nil;
+}
+
++ (BOOL)isCustomIdAccount:(NSString *)accountId {
+    if ([self customIdEntry:accountId] != nil) {
+        return YES;
+    }
+    NSLog(@"clevertap-expo-plugin: '%@' is not an additionalInstances entry with useCustomCleverTapId, "
+          "the custom CleverTap ID is not used", accountId);
+    return NO;
+}
+
++ (BOOL)createCustomIdAccount:(NSString *)accountId cleverTapID:(NSString *)cleverTapID {
+    NSDictionary *entry = [self customIdEntry:accountId];
+    CleverTapInstanceConfig *config = entry != nil ? [self configFromEntry:entry] : nil;
+    if (config == nil) {
+        NSLog(@"clevertap-expo-plugin: Unable to create '%@', no config could be built from its additionalInstances entry", accountId);
+        return NO;
+    }
+    CleverTapReactManager *manager = [CleverTapReactManager sharedInstance];
+    if (NSClassFromString(kLaunchConfigClassName) == nil || ![manager respondsToSelector:@selector(setDelegates:)]) {
+        NSLog(@"clevertap-expo-plugin: additionalInstances need clevertap-react-native 4.4.0 or later, '%@' is not created", accountId);
+        return NO;
+    }
+    config.useCustomCleverTapId = YES;
+    @try {
+        // Also called when the account exists: the SDK then returns it as it is, and only
+        // moves an account that is on an error ID to the valid one.
+        CleverTap *instance = [CleverTap instanceWithConfig:config andCleverTapID:cleverTapID];
+        if (instance == nil) {
+            NSLog(@"clevertap-expo-plugin: Unable to create '%@', the SDK returned no instance", accountId);
+            return NO;
+        }
+        // Same wiring the launch accounts get.
+        [manager setDelegates:instance];
+        NSLog(@"clevertap-expo-plugin: '%@' is available with its custom CleverTap ID", accountId);
+        return YES;
+    } @catch (NSException *exception) {
+        // Instance creation can throw, e.g. on a duplicate custom template name.
+        NSLog(@"clevertap-expo-plugin: failed to create '%@': %@", accountId, exception);
+        return NO;
+    }
 }
 
 + (nullable CleverTapInstanceConfig *)configFromEntry:(NSDictionary *)entry {

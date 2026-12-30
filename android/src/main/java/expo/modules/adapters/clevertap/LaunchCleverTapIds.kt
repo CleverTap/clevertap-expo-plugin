@@ -1,6 +1,7 @@
 package expo.modules.adapters.clevertap
 
 import android.content.Context
+import android.util.Log
 
 /**
  * Custom CleverTap IDs handed over from JS with `setLaunchCleverTapId`, kept on the device so
@@ -17,6 +18,7 @@ object LaunchCleverTapIds {
         val editor = prefs(context).edit()
         if (cleverTapId.isNullOrBlank()) {
             editor.remove(accountId)
+            Log.i("CleverTapExpo", "Removed the saved CleverTap ID of '$accountId', it is not created at the next launch")
         } else {
             editor.putString(accountId, cleverTapId)
         }

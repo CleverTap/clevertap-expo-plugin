@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
+import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.cryption.EncryptionLevel
 import com.clevertap.react.CleverTapRnAPI
@@ -23,6 +24,7 @@ object AdditionalInstances {
     private const val TAG = "CleverTapExpo"
     private const val METADATA_KEY = "expo.modules.clevertap.ADDITIONAL_INSTANCES"
     private const val LAUNCH_CONFIG_CLASS = "com.clevertap.react.CleverTapLaunchConfig"
+    private const val LISTENER_PROXY_CLASS = "com.clevertap.react.CleverTapListenerProxy"
 
     private class LaunchAccount(val config: CleverTapInstanceConfig, val cleverTapId: String?)
 
@@ -63,21 +65,96 @@ object AdditionalInstances {
         }
     }
 
-    private fun launchAccounts(application: Application): List<LaunchAccount> {
-        val json = readMetadata(application) ?: return emptyList()
-        val entries = try {
-            JSONArray(json)
-        } catch (t: Throwable) {
-            Log.w(TAG, "Unable to parse $METADATA_KEY, no additional instances created", t)
-            return emptyList()
+    /**
+     * Creates the `useCustomCleverTapId` account [accountId] now, from its app.json entry and the
+     * ID saved with setLaunchCleverTapId, so JS needs no second config for the first run.
+     * Call on the main thread, like every instance creation in clevertap-react-native.
+     * Returns true when the account exists after the call.
+     */
+    fun createCustomIdAccount(context: Context, accountId: String): Boolean {
+        val application = context.applicationContext as? Application ?: return false
+        val entry = customIdEntry(application, accountId) ?: return false
+        try {
+            Class.forName(LAUNCH_CONFIG_CLASS)
+        } catch (e: ClassNotFoundException) {
+            Log.w(TAG, "additionalInstances need clevertap-react-native 4.4.0 or later, '$accountId' is not created")
+            return false
         }
-        return (0 until entries.length()).mapNotNull { index ->
+        return try {
+            val account = createAccount(application, entry)
+            // Also called when the account exists: the SDK then returns it as it is, and only
+            // moves an account that is on an error ID to the valid one.
+            val instance = account?.let { CleverTapAPI.instanceWithConfig(application, it.config, it.cleverTapId) }
+            if (instance == null) {
+                Log.w(TAG, "Unable to create '$accountId', the SDK returned no " +
+                    if (account == null) "config for its entry" else "instance")
+                return false
+            }
+            attachListeners(instance)
+            Log.i(TAG, "'$accountId' is available with its custom CleverTap ID")
+            true
+        } catch (t: Throwable) {
+            // Same rule as at launch: a bad entry or a failed creation is logged, never thrown.
+            Log.w(TAG, "Unable to create '$accountId'", t)
+            false
+        }
+    }
+
+    /**
+     * Whether [accountId] can take a custom CleverTap ID. Like the SDK, which does not use a
+     * custom ID given for an account that is not set up for one, the ID is then not saved either.
+     */
+    fun isCustomIdAccount(context: Context, accountId: String): Boolean {
+        val application = context.applicationContext as? Application ?: return false
+        if (customIdEntry(application, accountId) != null) {
+            return true
+        }
+        Log.w(TAG, "'$accountId' is not an additionalInstances entry with useCustomCleverTapId, " +
+            "the custom CleverTap ID is not used")
+        return false
+    }
+
+    private fun customIdEntry(application: Application, accountId: String): JSONObject? =
+        entries(application).map { it.value }.firstOrNull {
+            it.optString("accountId") == accountId && it.optBoolean("useCustomCleverTapId", false)
+        }
+
+    /** Same listener wiring the launch accounts get. clevertap-react-native also wires on first use from JS. */
+    private fun attachListeners(instance: CleverTapAPI) {
+        try {
+            Class.forName(LISTENER_PROXY_CLASS)
+                .getMethod("attachToInstance", CleverTapAPI::class.java)
+                .invoke(null, instance)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Unable to attach listeners to '${instance.accountId}' now, they are attached on first use from JS", t)
+        }
+    }
+
+    private fun launchAccounts(application: Application): List<LaunchAccount> =
+        entries(application).mapNotNull { (index, entry) ->
             try {
-                createAccount(application, entries.getJSONObject(index))
+                createAccount(application, entry)
             } catch (t: Throwable) {
                 Log.w(TAG, "Skipping additional instance at index $index", t)
                 null
             }
+        }
+
+    /** The entries with their position in the list, which the skip logs name. */
+    private fun entries(application: Application): List<IndexedValue<JSONObject>> {
+        val json = readMetadata(application) ?: return emptyList()
+        return try {
+            val entries = JSONArray(json)
+            (0 until entries.length()).mapNotNull { index ->
+                val entry = entries.optJSONObject(index)
+                if (entry == null) {
+                    Log.w(TAG, "Skipping additional instance at index $index, it is not an object")
+                }
+                entry?.let { IndexedValue(index, it) }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Unable to parse $METADATA_KEY, no additional instances created", t)
+            emptyList()
         }
     }
 
@@ -96,12 +173,12 @@ object AdditionalInstances {
         val accountToken = entry.getString("accountToken")
 
         // A custom ID is only known once the app has handed it over with setLaunchCleverTapId.
-        // Until then the account is not created at launch; the app creates it from JS.
+        // Until then the account is not created at launch; setLaunchCleverTapId creates it.
         val useCustomCleverTapId = entry.optBoolean("useCustomCleverTapId", false)
         val cleverTapId = if (useCustomCleverTapId) LaunchCleverTapIds.get(application, accountId) else null
         if (useCustomCleverTapId && cleverTapId == null) {
             Log.i(TAG, "No CleverTap ID saved for '$accountId' yet, not creating it at launch. " +
-                "Call setLaunchCleverTapId and create it from JS with createInstance for this run")
+                "Call setLaunchCleverTapId to create it")
             return null
         }
 

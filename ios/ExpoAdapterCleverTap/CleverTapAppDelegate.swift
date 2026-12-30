@@ -10,6 +10,18 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
     /// Stored as `weak` and remain `nil` if no delegate is set.
     private weak var previousNotificationCenterDelegate: UNUserNotificationCenterDelegate?
 
+    /// The subscriber Expo created, kept so an account created after launch gets the URL delegate too.
+    private static weak var current: CleverTapAppDelegate?
+
+    /// Gives an account created by `setLaunchCleverTapId` the same URL delegate as the launch accounts.
+    static func setUrlDelegateIfNeeded(_ accountId: String) {
+        guard let delegate = current,
+              let channels = Bundle.main.infoDictionary?["CTExpoURLDelegateChannels"] as? [Int32], !channels.isEmpty else {
+            return
+        }
+        CleverTap.getGlobalInstance(accountId)?.setUrlDelegate(delegate)
+    }
+
     /// True until the app first becomes active. A push tap that arrives before then launched the app.
     private var isLaunching = true
 
@@ -32,6 +44,7 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
     }
     
     public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+        CleverTapAppDelegate.current = self
         let plistDict = Bundle.main.infoDictionary
         let notificationProps = plistDict?["CTExpoNotificationProps"] as? [String: Any]
         var unCategories: Set<UNNotificationCategory> = []

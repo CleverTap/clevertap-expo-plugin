@@ -1271,50 +1271,44 @@ export const multiInstance_unknownAccount = () => {
 };
 
 // Must match the additionalInstances entry with useCustomCleverTapId: true in app.json.
-// identityKeys must be the same keys as the entry's customIdentifiers. The first run saves
-// the keys for this account, and later launches keep them whatever app.json says.
+// Only the account id is needed: setLaunchCleverTapId creates the account from that entry.
 const CUSTOM_ID_ACCOUNT = {
-    accountId: 'YOUR CUSTOM ID ACCT ID',
-    accountToken: 'YOUR CUSTOM ID ACCT TOKEN',
-    region: 'YOUR CUSTOM ID ACCT REGION',
-    identityKeys: ['Email', 'Identity']
+    accountId: 'YOUR CUSTOM ID ACCT ID'
 };
 
 // Removes the saved ID. From the next launch the account is not created at launch any more.
-export const multiInstance_removeLaunchCleverTapId = () => {
-    setLaunchCleverTapId(CUSTOM_ID_ACCOUNT.accountId, null);
+export const multiInstance_removeLaunchCleverTapId = async () => {
+    await setLaunchCleverTapId(CUSTOM_ID_ACCOUNT.accountId, null);
     console.log('[CustomId] removed saved CleverTap ID for', CUSTOM_ID_ACCOUNT.accountId);
     showToast('Multi Instance', `removed saved CleverTap ID for ${CUSTOM_ID_ACCOUNT.accountId}`);
 };
 
-// Test aid for an account B entry that has useCustomCleverTapId: saves its ID so the plugin
-// creates it at the next launch. Only the account id is needed here, not its token.
-export const multiInstance_saveLaunchCleverTapIdForB = () => {
+// Test aid for an account B entry that has useCustomCleverTapId: saves its ID and creates the
+// account if it does not exist yet. Resolves false when account B is a normal entry.
+export const multiInstance_saveLaunchCleverTapIdForB = async () => {
     const cleverTapId = 'CUST-B-067';
-    setLaunchCleverTapId(LAUNCH_ACCOUNT_ID, cleverTapId);
-    console.log('[CustomId] saved launch CleverTap ID for', LAUNCH_ACCOUNT_ID, cleverTapId);
-    showToast('Multi Instance', `saved ${cleverTapId} for ${LAUNCH_ACCOUNT_ID}`);
+    const created = await setLaunchCleverTapId(LAUNCH_ACCOUNT_ID, cleverTapId);
+    console.log('[CustomId] saved launch CleverTap ID for', LAUNCH_ACCOUNT_ID, cleverTapId, 'created ->', created);
+    showToast('Multi Instance', `saved ${cleverTapId} for ${LAUNCH_ACCOUNT_ID}, created: ${created}`);
 };
 
 export const multiInstance_customIdLaunchAccount = async () => {
     // Your own ID for this user, usually known after login.
     const cleverTapId = 'CUST-88231';
-    // From the next launch, the plugin creates this account natively with the saved ID.
-    setLaunchCleverTapId(CUSTOM_ID_ACCOUNT.accountId, cleverTapId);
     try {
-        // For this run the account is not created at launch yet, so create it from JS with the
-        // same ID. If it was already created at launch, this returns the existing handle.
-        const handle = await CleverTap.createInstance({
-            ...CUSTOM_ID_ACCOUNT,
-            useCustomCleverTapId: true,
-            cleverTapId
-        });
-        handle.getCleverTapID((err, res) => {
+        // Saves the ID and creates the account from its app.json entry. If the account already
+        // exists, from launch or an earlier call, it is left as it is.
+        const created = await setLaunchCleverTapId(CUSTOM_ID_ACCOUNT.accountId, cleverTapId);
+        if (!created) {
+            showToast('Multi Instance', `${CUSTOM_ID_ACCOUNT.accountId} was not created, see native log`);
+            return;
+        }
+        CleverTap.getInstance(CUSTOM_ID_ACCOUNT.accountId).getCleverTapID((err, res) => {
             showToast('Custom ID account CleverTapID', `${res}`);
             console.log('Custom ID account getCleverTapID ->', err, res);
         });
     } catch (error) {
-        showToast('Multi Instance createInstance failed', `${error.code} ${error.message}`);
-        console.log('createInstance error ->', error);
+        showToast('Multi Instance setLaunchCleverTapId failed', `${error.code} ${error.message}`);
+        console.log('setLaunchCleverTapId error ->', error);
     }
 };

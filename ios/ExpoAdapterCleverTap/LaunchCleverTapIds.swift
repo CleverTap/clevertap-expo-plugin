@@ -20,6 +20,7 @@ enum LaunchCleverTapIds {
             ids[accountId] = cleverTapId
         } else {
             ids.removeValue(forKey: accountId)
+            NSLog("clevertap-expo-plugin: Removed the saved CleverTap ID of '\(accountId)', it is not created at the next launch")
         }
         UserDefaults.standard.set(ids, forKey: defaultsKey)
         share(accountId, ids[accountId])
