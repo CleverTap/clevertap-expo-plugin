@@ -112,6 +112,10 @@ export function validateAdditionalInstances(props: CleverTapPluginProps): void {
         if (typeof instance.accountId !== 'string' || instance.accountId.trim() === '') {
             throw new Error(`${field('accountId')} must be a non-empty string`);
         }
+        // An id with an outer space is written as it is, and then matches no push or link account id.
+        if (instance.accountId !== instance.accountId.trim()) {
+            throw new Error(`${field('accountId')} "${instance.accountId}" must not start or end with a space`);
+        }
         if (typeof instance.accountToken !== 'string' || instance.accountToken.trim() === '') {
             throw new Error(`${field('accountToken')} must be a non-empty string`);
         }
@@ -231,6 +235,10 @@ export function warnIfPlatformDefaultsDiffer(props: CleverTapPluginProps): void 
             // Setting it in the entry would not help on iOS, see the README note on encryptionInTransit.
             CleverTapLog.error(`${account} does not set encryptionInTransit. On Android it copies the default account's value, ` +
                 'on iOS it stays off for additionalInstances accounts.');
+        }
+        if (instance.encryptionInTransit === true) {
+            CleverTapLog.error(`${account} sets encryptionInTransit. It works on Android only for now, ` +
+                'see the README note on encryptionInTransit for additionalInstances accounts.');
         }
     });
 }

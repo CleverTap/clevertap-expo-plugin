@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
   - Adds support for CleverTap iOS SDK [7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026), resolved transitively through `clevertap-react-native`.
   - Adds `source 'https://github.com/CleverTap/podspecs.git'` and `source 'https://cdn.cocoapods.org/'` to the generated Podfile. CleverTap iOS SDK 7.9.2 is published to CleverTap's specs repo and not to CocoaPods trunk, so `pod install` cannot find it without these lines.
   - Passes the `additionalInstances` accounts to `CleverTapReactManager applicationDidLaunchWithOptions:launchConfigs:`.
+  - Applies `ios.enableURLDelegateChannels` to the `additionalInstances` accounts too, including an account created by `setLaunchCleverTapId`.
   - Passes `ios.disableIDFV` of an `additionalInstances` account to the Notification Service Extension, so the extension does not build that account's CleverTap ID from the vendor ID.
   - Fixes deep links not being tracked on Expo SDK 58, where apps use the UIKit scene life cycle. The plugin now passes URLs opened through `application:openURL:options:` to the CleverTap SDK itself.
   - Fixes `CleverTap.getInitialUrl` returning nothing on Expo SDK 58 when the app is launched by tapping a push notification with a deep link.

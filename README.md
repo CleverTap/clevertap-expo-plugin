@@ -130,7 +130,7 @@ The CleverTap Expo plugin supports a wide range of configuration options to cust
 | encryptionInTransit | boolean | Optional. Set to true to enable encryption over the network for PII data. | Default is false. |
 | proxyDomain | string | Optional. Your custom proxy domain, e.g., "analytics.yourdomain.com". | Default is null (uses standard CleverTap endpoints). |
 | spikyProxyDomain | string | Optional. Your custom spiky proxy domain for push impression events. | Default is null (uses standard CleverTap endpoints). |
-| customIdentifiers | string | Comma-separated list of custom identifiers to enable custom identity management. Specify which identifiers (e.g., "Email", "Phone", "Identity" or any combinations of them) CleverTap should use for user identification during `onUserLogin()` calls. | Default is Identity,Email. |
+| customIdentifiers | string or string[] | Custom identifiers to enable custom identity management, as a comma-separated string (`"Email,Phone"`) or an array (`["Email", "Phone"]`). Specify which identifiers CleverTap should use for user identification during `onUserLogin()` calls. Supported keys are `Identity`, `Email` and `Phone`, in any letter case. Other keys are left out, and prebuild logs an error for them on iOS. | Default is Identity,Email. |
 | additionalInstances | array | Optional. Extra CleverTap accounts created at app launch next to the default account. Needs CleverTap React Native SDK 4.4.0 or later, on older versions it is skipped with a warning. See [Multiple CleverTap accounts](#multiple-clevertap-accounts). | Default is none (only the default account is created at launch). |
 
 #### Android-Specific Configuration
@@ -160,7 +160,7 @@ The CleverTap Expo plugin supports a wide range of configuration options to cust
 | Property | Type | Description | Default Behavior |
 |----------|------|-------------|-----------------|
 | iOS.mode | string | Set the APNs environment in entitlement to "development" or "production" for push notifications. This determines whether the app uses the sandbox or production APNs servers. | Default value is automatically set based on the provisioning profile. |
-| iOS.disableIDFV | Boolean | Disable the collection of Identifier for Vendor (IDFV) on iOS devices. | Default value is true to use IDFV as unique identifier. |
+| iOS.disableIDFV | Boolean | Set to `true` to disable the collection of the Identifier for Vendor (IDFV). The CleverTap SDK then does not send the IDFV and does not use it to build the CleverTap ID. With `enablePushImpression`, the Notification Service Extension follows the same setting. | Default is false, so the IDFV is collected and used. |
 | iOS.enableFileProtection | boolean | Enable file protection by setting the "NSDataWritingFileProtectionComplete" option when writing data to disk, ensuring maximum security by restricting access until the device is unlocked. | Default is NSFileProtectionCompleteUntilFirstUserAuthentication, meaning the file is inaccessible only until the user unlocks the device for the first time after boot. |
 | iOS.notifications.notificationCategories | [NotificationCategory] | Enable when the client wants to define and handle custom notification categories, enabling interactive notification actions such as buttons or custom UI elements. | Default is null. |
 | iOS.notifications.enablePushInForeground | Boolean | This value should be set when client wants to receive push notifications in the foreground. | Default is false. |
