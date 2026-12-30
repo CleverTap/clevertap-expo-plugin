@@ -179,7 +179,7 @@ From CleverTap React Native SDK 4.4.0 one app can talk to several CleverTap acco
 | `additionalInstances` in app.json | The account sends push notifications to this app, or shows in-apps, Native Display units or variables on the first screen. | `CleverTap.getInstance(accountId)` |
 | `CleverTap.createInstance(config)` in JS | The credentials are only known at runtime. Needs no plugin config. | `await CleverTap.createInstance(config)` |
 
-Accounts listed in `additionalInstances` are created natively at app launch, before any screen is shown, the same way as the default account. An account created from JS only exists once your JS bundle runs, so it misses the push tap that cold-started the app.
+Accounts listed in `additionalInstances` are created natively at app launch, before any screen is shown, the same way as the default account. An account created from JS only exists once your JS bundle runs, so it misses the push tap that cold-started the app. On Android it also misses the push itself: a push that arrives while the app is not running is not shown at all, because the SDK finds no account for it.
 
 ```json
 "additionalInstances": [
@@ -270,7 +270,7 @@ const account = await CleverTap.createInstance({
 The other keys have the same name and value in both places.
 
 - `setLaunchCleverTapId` saves the ID on the device. From the next app launch, the account is created natively with that ID, like any other entry.
-- Until an ID is saved, the account is not created at launch, so it misses the push tap that cold-started the app on that first run.
+- Until an ID is saved, the account is not created at launch, so it misses the push tap that cold-started the app on that first run. On Android a push for it that arrives while the app is not running is not shown at all.
 - The CleverTap ID is fixed when the account is first created on the device. Use the same ID in `setLaunchCleverTapId` and `createInstance`.
 - The identity keys are fixed by the account's first run too. If `identityKeys` is left out of `createInstance`, the account starts with `Identity` and `Email`. Android saves those on the first run. iOS keeps using them once a user has logged in with `Identity` or `Email` in that run. Later launches then ignore the `customIdentifiers` in app.json.
 - `setLaunchCleverTapId(accountId, null)` removes the saved ID, so the account is no longer created at launch.

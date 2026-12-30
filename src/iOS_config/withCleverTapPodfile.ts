@@ -3,7 +3,7 @@ import {
     withDangerousMod
   } from "@expo/config-plugins";
 import * as path from 'path';
-import * as fs from "fs-extra";
+import * as fs from 'fs';
 import { CleverTapPluginProps } from "../../types/types";
 import { CleverTapLog } from "../../support/CleverTapLog";
 import {

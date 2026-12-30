@@ -3,7 +3,7 @@ import {
     withDangerousMod
 } from "@expo/config-plugins";
 import * as path from 'path';
-import * as fs from "fs-extra";
+import * as fs from 'fs';
 import { CleverTapPluginProps } from "../../types/types";
 import { CleverTapLog } from "../../support/CleverTapLog";
 
@@ -45,7 +45,6 @@ function createBridgingHeader(bridgingHeaderPath: string): void {
 
 ${IMPORT_STATEMENT}
 `;
-    fs.ensureFileSync(bridgingHeaderPath);
     fs.writeFileSync(bridgingHeaderPath, initialContent, 'utf-8');
     CleverTapLog.log(`Created new bridging header at ${bridgingHeaderPath}`);
 }

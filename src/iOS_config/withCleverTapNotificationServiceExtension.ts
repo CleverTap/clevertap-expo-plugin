@@ -5,7 +5,7 @@ import {
     withEntitlementsPlist
 } from "@expo/config-plugins";
 import * as path from 'path';
-import * as fs from "fs-extra";
+import * as fs from 'fs';
 import { FileManager } from "./FileManager";
 import { CleverTapPluginProps } from "../../types/types";
 import NSUpdaterManager from "./NSUpdaterManager";
