@@ -29,6 +29,20 @@ static NSString *CTExpoNonBlank(id value) {
     return trimmed.length > 0 ? value : nil;
 }
 
+/// Keeps the app group copy of a saved custom ID in step, for an ID saved before the app group
+/// was set up. LaunchCleverTapIds.swift writes the same key in setLaunchCleverTapId.
+static void CTExpoShareCleverTapId(NSString *accountId, NSString *cleverTapID) {
+    NSString *appGroup = CTExpoNonBlank([[NSBundle mainBundle] objectForInfoDictionaryKey:@"CTExpoPushAppGroup"]);
+    if (appGroup == nil) {
+        return;
+    }
+    NSUserDefaults *shared = [[NSUserDefaults alloc] initWithSuiteName:appGroup];
+    NSString *key = [@"CTCleverTapId_" stringByAppendingString:accountId];
+    if (![cleverTapID isEqualToString:[shared stringForKey:key]]) {
+        [shared setObject:cleverTapID forKey:key];
+    }
+}
+
 static NSNumber *CTExpoNumber(id value) {
     return [value isKindOfClass:[NSNumber class]] ? value : nil;
 }
@@ -74,6 +88,7 @@ static NSNumber *CTExpoNumber(id value) {
                 return;
             }
             config.useCustomCleverTapId = YES;
+            CTExpoShareCleverTapId(config.accountId, cleverTapID);
         }
 
         id<CTExpoReactLaunchConfig> launchConfig = [launchConfigClass alloc];

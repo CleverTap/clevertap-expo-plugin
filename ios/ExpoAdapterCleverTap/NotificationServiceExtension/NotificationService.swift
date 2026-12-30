@@ -61,14 +61,50 @@ func recordAdditionalInstanceImpression(_ accountId: String, _ userInfo: [AnyHas
   if let handshakeDomain = entry["handshakeDomain"] {
     config.handshakeDomain = handshakeDomain
   }
-  let instance = CleverTap.instance(with: config)
+  // Same as in the app, so the ID is not built from the vendor ID here either.
+  if entry["disableIDFV"] == "true" {
+    config.disableIDFV = true
+  }
+  let instance: CleverTap
+  var customCleverTapId: String?
+  if entry["useCustomCleverTapId"] == "true" {
+    // The SDK keeps the first ID it stores for an account. Recording without the custom ID
+    // would store another one here for good, so wait until the app has shared it.
+    guard let cleverTapId = sharedCleverTapId(accountId) else {
+      NSLog("clevertap-expo-plugin: No CleverTap ID shared for account \(accountId), impression not recorded. Set iosPushAppGroup and call setLaunchCleverTapId in the app")
+      return
+    }
+    config.useCustomCleverTapId = true
+    instance = CleverTap.instance(with: config, andCleverTapID: cleverTapId)
+    customCleverTapId = cleverTapId
+  } else {
+    instance = CleverTap.instance(with: config)
+  }
   // Same as the default account, but with this account's own keys, e.g. CTProfileIdentity_<accountId>.
   // The default account's keys are never used here, so one account's user is never logged into another.
   let profileDict = savedProfile(keySuffix: "_\(accountId)")
   if !profileDict.isEmpty {
-    instance.onUserLogin(profileDict)
+    if let customCleverTapId = customCleverTapId {
+      // A login without the ID would move a custom ID account to an error CleverTap ID
+      // when the saved user changes.
+      instance.onUserLogin(profileDict, withCleverTapID: customCleverTapId)
+    } else {
+      instance.onUserLogin(profileDict)
+    }
   }
   instance.recordNotificationViewedEvent(withData: userInfo)
+}
+
+/// The custom CleverTap ID the app shared for this account with `setLaunchCleverTapId`.
+func sharedCleverTapId(_ accountId: String) -> String? {
+  guard let appGroup = Bundle.main.object(forInfoDictionaryKey: "CTExpoAppGroup") as? String,
+        !appGroup.isEmpty,
+        let defaults = UserDefaults(suiteName: appGroup),
+        let cleverTapId = defaults.string(forKey: "CTCleverTapId_\(accountId)"),
+        !cleverTapId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    return nil
+  }
+  return cleverTapId
 }
 
 /// Profile fields the app saved in the app group, each key read with `keySuffix` appended.

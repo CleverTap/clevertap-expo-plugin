@@ -22,5 +22,22 @@ enum LaunchCleverTapIds {
             ids.removeValue(forKey: accountId)
         }
         UserDefaults.standard.set(ids, forKey: defaultsKey)
+        share(accountId, ids[accountId])
+    }
+
+    /// The Notification Service Extension cannot read the app's own defaults, so the ID is also
+    /// kept in the app group. Without it the extension records push impressions under another ID.
+    private static func share(_ accountId: String, _ cleverTapId: String?) {
+        guard let appGroup = Bundle.main.object(forInfoDictionaryKey: "CTExpoPushAppGroup") as? String,
+              !appGroup.isEmpty,
+              let shared = UserDefaults(suiteName: appGroup) else {
+            return
+        }
+        let key = "CTCleverTapId_\(accountId)"
+        if let cleverTapId = cleverTapId {
+            shared.set(cleverTapId, forKey: key)
+        } else {
+            shared.removeObject(forKey: key)
+        }
     }
 }

@@ -35,7 +35,8 @@ export default class NSUpdaterManager {
 
   /**
    * Adds the extra accounts the NSE may receive pushes for, so it can record each push
-   * impression on the account that sent it. Connection settings and identity keys are written.
+   * impression on the account that sent it. Connection settings, identity keys and the two
+   * settings that decide the CleverTap ID are written.
    */
   async updateAdditionalInstances(instances: { [key: string]: unknown }[]): Promise<void> {
     if (instances.length === 0) {
@@ -50,6 +51,13 @@ export default class NSUpdaterManager {
       const identityKeys = instance.identityKeys;
       if (Array.isArray(identityKeys) && identityKeys.length > 0) {
         lines.push(`\t\t\t<key>identityKeys</key>\n\t\t\t<string>${escapeXml(identityKeys.join(','))}</string>`);
+      }
+      // Both decide the CleverTap ID. Without them the NSE builds the ID from the vendor ID,
+      // which the app never used for this account.
+      for (const key of ['useCustomCleverTapId', 'disableIDFV']) {
+        if (instance[key] === true) {
+          lines.push(`\t\t\t<key>${key}</key>\n\t\t\t<string>true</string>`);
+        }
       }
       return `\t\t<dict>\n${lines.join('\n')}\n\t\t</dict>`;
     });
@@ -66,6 +74,14 @@ export default class NSUpdaterManager {
     }
     const items = identityKeys.map(key => `\t\t<string>${escapeXml(key)}</string>`).join('\n');
     await this.addToRootDict(`\t<key>CleverTapIdentifiers</key>\n\t<array>\n${items}\n\t</array>\n`);
+  }
+
+  /**
+   * Passes ios.disableIDFV to the NSE for the default account. The SDK reads it from the
+   * Info.plist of the bundle it runs in, so without this the NSE still uses the vendor ID.
+   */
+  async updateDisableIDFV(): Promise<void> {
+    await this.addToRootDict(`\t<key>CleverTapDisableIDFV</key>\n\t<true/>\n`);
   }
 
   private async addToRootDict(block: string): Promise<void> {

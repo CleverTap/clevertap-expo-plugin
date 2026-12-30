@@ -403,6 +403,8 @@ userDefaults.set("CTProfileName", 'testUserA1', "group.com.clevertap.expoDemo", 
 ...
 ```
 
+With `ios.disableIDFV`, the Notification Service Extension does not use the vendor ID either. It cannot get the CleverTap ID the app generated, so the saved profile data is what ties the impression to the user.
+
 ##### Push impressions for extra accounts
 
 A push from one of the `additionalInstances` accounts is recorded on that account. Before recording it, the Notification Service Extension logs in the profile saved for that account, using the same four keys followed by `_<accountId>`:
@@ -417,7 +419,8 @@ userDefaults.set("CTProfileEmail_YOUR SECOND ACCT ID", 'insurance-user@example.c
 
 - The default account's keys (`CTProfileName` and so on) are never used for an extra account, so one account's user is never logged into another.
 - If no keys are saved for the account, the impression is still recorded, but it may not be tied to the user who received the push.
-- For an account with `useCustomCleverTapId`, save at least one of its identity keys (`Identity` or `Email` by default, or the ones in `customIdentifiers`). The Notification Service Extension cannot read the custom ID, so it records the impression under its own CleverTap ID, and the saved keys are the only thing in that impression that points to the user.
+- For an account with `useCustomCleverTapId`, the extension creates the account with the ID you gave to `setLaunchCleverTapId`, the same way the app does. The plugin shares the ID through the app group, so `iosPushAppGroup` must be set. Impressions of the account are not recorded until the app has called `setLaunchCleverTapId` for it, and they stop again after `setLaunchCleverTapId(accountId, null)`.
+- For an account with `ios.disableIDFV`, the extension does not use the vendor ID either, but it cannot get the CleverTap ID the app generated. Save at least one of the account's identity keys (`Identity` or `Email` by default, or the ones in `customIdentifiers`). They are the only thing in that impression that points to the user.
 
 ### Step 8: Prebuild your application
 
