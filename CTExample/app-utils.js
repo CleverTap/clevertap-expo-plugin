@@ -1271,10 +1271,13 @@ export const multiInstance_unknownAccount = () => {
 };
 
 // Must match the additionalInstances entry with useCustomCleverTapId: true in app.json.
+// identityKeys must be the same keys as the entry's customIdentifiers. The first run saves
+// the keys for this account, and later launches keep them whatever app.json says.
 const CUSTOM_ID_ACCOUNT = {
     accountId: 'YOUR CUSTOM ID ACCT ID',
     accountToken: 'YOUR CUSTOM ID ACCT TOKEN',
-    region: 'YOUR CUSTOM ID ACCT REGION'
+    region: 'YOUR CUSTOM ID ACCT REGION',
+    identityKeys: ['Email', 'Identity']
 };
 
 // Removes the saved ID. From the next launch the account is not created at launch any more.

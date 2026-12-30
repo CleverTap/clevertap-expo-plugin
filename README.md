@@ -210,7 +210,7 @@ Each entry needs `accountId` and `accountToken`, and accepts the same optional k
 `expo prebuild` fails with a clear message when an entry is invalid, for example a missing `accountToken`, a duplicate `accountId`, an `encryptionLevel` outside `0`-`2` or a key that is not in the list above (such as `region` instead of `accountRegion`).
 
 Things to know:
-- Do not call `createInstance` for an account listed in `additionalInstances`. The app.json config is the single source of truth, and a second config in the same run is silently ignored. The one exception is an entry with `useCustomCleverTapId`, see below. Keep its JS config the same as in app.json.
+- Do not call `createInstance` for an account listed in `additionalInstances`. The app.json config is the single source of truth, and a second config in the same run is silently ignored. The one exception is an entry with `useCustomCleverTapId`, see below. Give `createInstance` the same settings as the app.json entry, using the names in the table there.
 - On CleverTap React Native SDK versions older than 4.4.0 the app still builds, but `additionalInstances` is skipped. `expo prebuild` and the native launch code both log a warning.
 - app.json is usually committed. To keep tokens out of source control, use `app.config.js` and read them from environment variables.
 - Every listed account adds a little work to app start.
@@ -223,7 +223,21 @@ Things to know:
 
 ##### Custom CleverTap ID for an extra account
 
-A custom CleverTap ID belongs to one user or device, so it cannot live in app.json. Mark the entry with `"useCustomCleverTapId": true` and hand the ID over at runtime:
+A custom CleverTap ID belongs to one user or device, so it cannot live in app.json. Mark the entry with `"useCustomCleverTapId": true`:
+
+```json
+"additionalInstances": [
+  {
+    "accountId": "YOUR SECOND ACCT ID",
+    "accountToken": "YOUR SECOND ACCT TOKEN",
+    "accountRegion": "eu1",
+    "customIdentifiers": "Email,Identity",
+    "useCustomCleverTapId": true
+  }
+]
+```
+
+Then hand the ID over at runtime:
 
 ```javascript
 import { setLaunchCleverTapId } from '@clevertap/clevertap-expo-plugin';
@@ -232,19 +246,33 @@ const CleverTap = require('clevertap-react-native');
 // For example after login, once you know the ID.
 setLaunchCleverTapId('YOUR SECOND ACCT ID', 'CUST-88231');
 
-// For this run, create the account from JS with the same ID. If the account was already
-// created at launch, this returns the existing handle.
+// For this run, create the account from JS with the same ID and the same settings as its
+// app.json entry. If the account was already created at launch, this returns the existing handle.
 const account = await CleverTap.createInstance({
   accountId: 'YOUR SECOND ACCT ID',
   accountToken: 'YOUR SECOND ACCT TOKEN',
+  region: 'eu1',                       // accountRegion in app.json
+  identityKeys: ['Email', 'Identity'], // customIdentifiers in app.json
   useCustomCleverTapId: true,
   cleverTapId: 'CUST-88231'
 });
 ```
 
+`createInstance` does not read app.json, and it names some settings differently. Pass every setting the entry has:
+
+| app.json entry | `createInstance` config |
+|----------------|-------------------------|
+| `"accountRegion": "eu1"` | `region: 'eu1'` |
+| `"customIdentifiers": "Email,Identity"` | `identityKeys: ['Email', 'Identity']`, spelled exactly `Identity`, `Email` or `Phone` (iOS drops any other spelling) |
+| `"logLevel"`: `-1`, `0`, `2` or `3` | `logLevel`: `'off'`, `'info'`, `'debug'` or `'verbose'` |
+| `"encryptionLevel"`: `0`, `1` or `2` | `encryptionLevel`: `'none'`, `'medium'` or `'high'` |
+
+The other keys have the same name and value in both places.
+
 - `setLaunchCleverTapId` saves the ID on the device. From the next app launch, the account is created natively with that ID, like any other entry.
 - Until an ID is saved, the account is not created at launch, so it misses the push tap that cold-started the app on that first run.
 - The CleverTap ID is fixed when the account is first created on the device. Use the same ID in `setLaunchCleverTapId` and `createInstance`.
+- The identity keys are fixed by the account's first run too. If `identityKeys` is left out of `createInstance`, the account starts with `Identity` and `Email`. Android saves those on the first run. iOS keeps using them once a user has logged in with `Identity` or `Email` in that run. Later launches then ignore the `customIdentifiers` in app.json.
 - `setLaunchCleverTapId(accountId, null)` removes the saved ID, so the account is no longer created at launch.
 
 For handles, per-account listeners and everything else on the JS side, see the [CleverTap React Native multi-instance guide](https://github.com/CleverTap/clevertap-react-native/blob/master/docs/multiinstance.md).
@@ -389,6 +417,7 @@ userDefaults.set("CTProfileEmail_YOUR SECOND ACCT ID", 'insurance-user@example.c
 
 - The default account's keys (`CTProfileName` and so on) are never used for an extra account, so one account's user is never logged into another.
 - If no keys are saved for the account, the impression is still recorded, but it may not be tied to the user who received the push.
+- For an account with `useCustomCleverTapId`, save at least one of its identity keys (`Identity` or `Email` by default, or the ones in `customIdentifiers`). The Notification Service Extension cannot read the custom ID, so it records the impression under its own CleverTap ID, and the saved keys are the only thing in that impression that points to the user.
 
 ### Step 8: Prebuild your application
 
