@@ -67,7 +67,8 @@ export const withCleverTapNSE: ConfigPlugin<CleverTapPluginProps> = (config, cle
             //Adds push impression code
             if (clevertapProps.ios?.notifications?.enablePushImpression) {
                 updatePushImpressionNSE(iosPath, clevertapProps);
-                const nseInstances = getNativeAdditionalInstances(clevertapProps, 'ios');
+                // The app's Info.plist already logs unsupported keys, so stay quiet here.
+                const nseInstances = getNativeAdditionalInstances(clevertapProps, 'ios', false);
                 // The custom ID reaches the NSE through the app group only.
                 if (!clevertapProps.ios?.notifications?.iosPushAppGroup
                     && nseInstances.some(instance => instance.useCustomCleverTapId === true)) {

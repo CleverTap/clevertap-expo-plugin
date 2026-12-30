@@ -142,7 +142,9 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
         guard let pending = pendingPushDeepLink else { return nil }
         pendingPushDeepLink = nil
         // The SDK opens the link right after the tap. Later links with the same URL are not from it.
-        guard pending.url == url.absoluteString, Date().timeIntervalSince(pending.tappedAt) < 10 else { return nil }
+        // The SDK opens the link through NSURL, which can percent-encode it. Parse it the same
+        // way before comparing. Swift's URL(string:) encodes some links differently.
+        guard NSURL(string: pending.url)?.absoluteString == url.absoluteString, Date().timeIntervalSince(pending.tappedAt) < 10 else { return nil }
         return CleverTap.getGlobalInstance(pending.accountId)
     }
 

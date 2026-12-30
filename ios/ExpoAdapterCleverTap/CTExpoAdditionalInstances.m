@@ -16,7 +16,7 @@
 @end
 
 static NSString *const kPlistKey = @"CTExpoAdditionalInstances";
-// Written by LaunchCleverTapIds.swift when the app calls setLaunchCleverTapId.
+// Written by LaunchCleverTapIds.swift when the app calls setLaunchCleverTapId. Same key there, change both together.
 static NSString *const kLaunchCleverTapIdsKey = @"CTExpoLaunchCleverTapIds";
 static NSString *const kLaunchConfigClassName = @"CleverTapReactLaunchConfig";
 

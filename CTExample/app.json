@@ -86,8 +86,7 @@
         "expo-build-properties",
         {
           "ios": {
-            "buildReactNativeFromSource": true,
-            "enableSceneSupport": true
+            "buildReactNativeFromSource": true
           },
           "android": {
             "enableProguardInReleaseBuilds": true

@@ -4,15 +4,8 @@ import Foundation
 /// additional instance with `useCustomCleverTapId` can be created with its ID at the next launch.
 enum LaunchCleverTapIds {
 
+    // Read at launch by CTExpoAdditionalInstances.m under the same key. Change both together.
     private static let defaultsKey = "CTExpoLaunchCleverTapIds"
-
-    static func get(_ accountId: String) -> String? {
-        let ids = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String]
-        guard let id = ids?[accountId], !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return nil
-        }
-        return id
-    }
 
     static func set(_ accountId: String, _ cleverTapId: String?) {
         var ids = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]

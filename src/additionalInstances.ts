@@ -163,7 +163,8 @@ export function validateAdditionalInstances(props: CleverTapPluginProps): void {
  */
 export function getNativeAdditionalInstances(
     props: CleverTapPluginProps,
-    platform: 'android' | 'ios'
+    platform: 'android' | 'ios',
+    logUnsupported = true
 ): NativeAdditionalInstance[] {
     return (props.additionalInstances ?? []).map((instance: CleverTapAdditionalInstance, index: number) => {
         const native: NativeAdditionalInstance = {
@@ -191,7 +192,7 @@ export function getNativeAdditionalInstances(
             const parsedKeys = parseCustomIdentifiers(instance.customIdentifiers);
             // Android matches keys in any case itself. iOS needs the exact spelling written here.
             const identityKeys = platform === 'ios'
-                ? toIosIdentityKeys(parsedKeys, `additionalInstances[${index}].customIdentifiers`)
+                ? toIosIdentityKeys(parsedKeys, `additionalInstances[${index}].customIdentifiers`, logUnsupported)
                 : parsedKeys;
             if (identityKeys.length > 0) {
                 native.identityKeys = identityKeys;
