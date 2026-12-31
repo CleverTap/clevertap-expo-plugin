@@ -41,7 +41,7 @@ const getVersionProperty = (propertyKey: string): string => {
             defaultValue = VERSIONS.inApp?.fragmentVersion || VERSIONS.inbox?.fragmentVersion || '';
             break;
         case KEYS.MEDIA3_VERSION:
-            defaultValue = VERSIONS.media3?.media3Version || '';
+            defaultValue = VERSIONS.media3?.clevertapMedia3Version || '';
             break;
         case KEYS.INSTALL_REFERRER_VERSION:
             defaultValue = VERSIONS.installReferrer?.installReferrerVersion || '';

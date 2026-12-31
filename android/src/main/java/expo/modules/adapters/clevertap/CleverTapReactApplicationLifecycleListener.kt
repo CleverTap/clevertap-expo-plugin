@@ -2,14 +2,12 @@ package expo.modules.adapters.clevertap
 
 import android.app.Application
 import android.content.Context
-import android.util.Log
 import com.clevertap.android.pushtemplates.PushTemplateNotificationHandler
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.sdk.ActivityLifecycleCallback
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.interfaces.NotificationHandler
-import com.clevertap.react.CleverTapRnAPI
 import expo.modules.core.interfaces.ApplicationLifecycleListener
 
 class CleverTapReactApplicationLifecycleListener : ApplicationLifecycleListener {
@@ -30,13 +28,12 @@ class CleverTapReactApplicationLifecycleListener : ApplicationLifecycleListener 
         )
 
         CleverTapAPI.setDebugLevel(logLevel)
-        Log.i("Hurray","inside package")
         if (registerActivityLifecycle) {
             ActivityLifecycleCallback.register(application)
         }
 
         super.onCreate(application)
-        CleverTapRnAPI.initReactNativeIntegration(application)
+        AdditionalInstances.initReactNativeIntegration(application)
 
         if (enablePushTemplates) {
             try {

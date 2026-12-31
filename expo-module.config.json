@@ -5,6 +5,10 @@
     "web"
   ],
   "ios": {
+    "modules": ["CleverTapExpoModule"],
     "appDelegateSubscribers": ["CleverTapAppDelegate"]
+  },
+  "android": {
+    "modules": ["expo.modules.adapters.clevertap.CleverTapExpoModule"]
   }
 }

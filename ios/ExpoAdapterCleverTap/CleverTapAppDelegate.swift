@@ -10,6 +10,25 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
     /// Stored as `weak` and remain `nil` if no delegate is set.
     private weak var previousNotificationCenterDelegate: UNUserNotificationCenterDelegate?
 
+    /// The subscriber Expo created, kept so an account created after launch gets the URL delegate too.
+    private static weak var current: CleverTapAppDelegate?
+
+    /// Gives an account created by `setLaunchCleverTapId` the same URL delegate as the launch accounts.
+    static func setUrlDelegateIfNeeded(_ accountId: String) {
+        guard let delegate = current,
+              let channels = Bundle.main.infoDictionary?["CTExpoURLDelegateChannels"] as? [Int32], !channels.isEmpty else {
+            return
+        }
+        CleverTap.getGlobalInstance(accountId)?.setUrlDelegate(delegate)
+    }
+
+    /// True until the app first becomes active. A push tap that arrives before then launched the app.
+    private var isLaunching = true
+
+    /// Deep link of the last tapped push from an `additionalInstances` account. `handleOpenURL:`
+    /// alone tracks it on the default account, so it is kept briefly to track it on the sender.
+    private var pendingPushDeepLink: (url: String, accountId: String, tappedAt: Date)?
+
     private var isPushInForegroundEnabled: Bool {
         let notificationProps = Bundle.main.infoDictionary?["CTExpoNotificationProps"] as? [String: Any]
         return notificationProps?["EnablePushInForeground"] as? Bool ?? false
@@ -25,6 +44,7 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
     }
     
     public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+        CleverTapAppDelegate.current = self
         let plistDict = Bundle.main.infoDictionary
         let notificationProps = plistDict?["CTExpoNotificationProps"] as? [String: Any]
         var unCategories: Set<UNNotificationCategory> = []
@@ -73,14 +93,88 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
             CleverTap.sharedInstance()?.setUrlDelegate(self)
         }
                 
-        CleverTapReactManager.sharedInstance()?.applicationDidLaunch(options: launchOptions)
+        CTExpoAdditionalInstances.applicationDidLaunch(options: launchOptions)
+
+        // The SDK keeps one URL delegate per account, so the accounts created above need it too.
+        if let channels = plistDict?["CTExpoURLDelegateChannels"] as? [Int32], !channels.isEmpty {
+            let entries = plistDict?["CTExpoAdditionalInstances"] as? [[String: Any]] ?? []
+            for accountId in entries.compactMap({ $0["accountId"] as? String }) {
+                CleverTap.getGlobalInstance(accountId)?.setUrlDelegate(self)
+            }
+        }
+
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.isLaunching = false
+        }
         return true
+    }
+
+    /// With scenes (default from Expo SDK 58) the launch options no longer carry the tapped push,
+    /// so `getInitialUrl` returns nothing. Set `launchDeepLink` from the launch tap instead.
+    private func setLaunchDeepLinkIfNeeded(from response: UNNotificationResponse) {
+        guard isLaunching,
+              response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let manager = CleverTapReactManager.sharedInstance(),
+              manager.launchDeepLink == nil,
+              let deepLink = response.notification.request.content.userInfo["wzrk_dl"] as? String else {
+            return
+        }
+        NSLog("clevertap-expo-plugin: setting launch deep link from the push that launched the app")
+        manager.launchDeepLink = deepLink
+    }
+
+    /// With scenes (default from Expo SDK 58) UIKit skips `application:openURL:options:`, so
+    /// `autoIntegrate` never sees deep links. Expo still forwards the URL here, so pass it on.
+    /// Without a window scene in the manifest `autoIntegrate` handles it, so skip to avoid tracking twice.
+    public func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        if usesWindowScenes {
+            if let instance = pushAccountInstance(for: url) {
+                instance.handleOpen(url, sourceApplication: nil)
+            } else {
+                CleverTap.handleOpen(url)
+            }
+        }
+        return false
+    }
+
+    /// The account whose push tap just opened `url`, or nil for any other link.
+    private func pushAccountInstance(for url: URL) -> CleverTap? {
+        guard let pending = pendingPushDeepLink else { return nil }
+        pendingPushDeepLink = nil
+        // The SDK opens the link right after the tap. Later links with the same URL are not from it.
+        // The SDK opens the link through NSURL, which can percent-encode it. Parse it the same
+        // way before comparing. Swift's URL(string:) encodes some links differently.
+        guard NSURL(string: pending.url)?.absoluteString == url.absoluteString, Date().timeIntervalSince(pending.tappedAt) < 10 else { return nil }
+        return CleverTap.getGlobalInstance(pending.accountId)
+    }
+
+    private func rememberPushDeepLink(from response: UNNotificationResponse) {
+        let userInfo = response.notification.request.content.userInfo
+        // No action check: the SDK opens wzrk_dl for an action button tap too.
+        guard let deepLink = userInfo["wzrk_dl"] as? String,
+              let accountId = userInfo["wzrk_acct_id"] as? String,
+              accountId != Bundle.main.object(forInfoDictionaryKey: "CleverTapAccountID") as? String else {
+            pendingPushDeepLink = nil
+            return
+        }
+        pendingPushDeepLink = (deepLink, accountId, Date())
+    }
+
+    /// True when Info.plist declares a window scene. A manifest with only other scene roles
+    /// (for example CarPlay) still uses the app delegate life cycle.
+    private var usesWindowScenes: Bool {
+        let manifest = Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") as? [String: Any]
+        let configurations = manifest?["UISceneConfigurations"] as? [String: Any]
+        return configurations?["UIWindowSceneSessionRoleApplication"] != nil
     }
 
     /// autoIntegrate only attaches its tap tracking to a method that already exists, so deleting it stops
     /// `CleverTapPushNotificationClicked` from ever firing.
     /// That attached code runs before this body and reports the tap
     public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        setLaunchDeepLinkIfNeeded(from: response)
+        rememberPushDeepLink(from: response)
+
         let selector = #selector(UNUserNotificationCenterDelegate.userNotificationCenter(_:didReceive:withCompletionHandler:))
 
         guard let previousDelegate = previousNotificationCenterDelegate, previousDelegate.responds(to: selector) else {

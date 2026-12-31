@@ -5,6 +5,7 @@ import {
 import { CleverTapPluginProps } from "../../types/types";
 import { CleverTapLog } from "../../support/CleverTapLog";
 import { NotificationCategory } from "../../types/iOSTypes";
+import { describeAdditionalInstance, getNativeAdditionalInstances,parseCustomIdentifiers, toIosIdentityKeys, warnIfLaunchConfigsUnsupported } from "../additionalInstances";
 
 interface NotificationProps {
   [key: string]: any;  // Allow dynamic keys with any value type
@@ -33,10 +34,20 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
       config.modResults.CleverTapSpikyProxyDomain = clevertapProps.spikyProxyDomain;
       CleverTapLog.log(`Configuring app with spikyProxyDomain: ${clevertapProps.spikyProxyDomain}`);
     }
-    if (clevertapProps.customIdentifiers) {
-      const customIdentifiers = clevertapProps.customIdentifiers.split(" ");
-      config.modResults.CleverTapIdentifiers = customIdentifiers;
-      CleverTapLog.log(`Configuring app with custom identifiers: ${clevertapProps.customIdentifiers}`);
+    // `!= null` so a null value is skipped like a missing one, as before.
+    if (clevertapProps.customIdentifiers != null) {
+      const customIdentifiers = parseCustomIdentifiers(clevertapProps.customIdentifiers);
+      // Unknown keys are left out, since the iOS SDK would drop them and save an empty list.
+      const supportedIdentifiers = toIosIdentityKeys(customIdentifiers);
+      // An empty list would make the iOS SDK cache "" as the identity keys, so skip it.
+      if (supportedIdentifiers.length > 0) {
+        config.modResults.CleverTapIdentifiers = supportedIdentifiers;
+        CleverTapLog.log(`Configuring app with custom identifiers: ${supportedIdentifiers.join(", ")}`);
+      } else {
+        // No valid key. Remove a value left by an earlier prebuild, so Info.plist matches the config.
+        delete config.modResults.CleverTapIdentifiers;
+        CleverTapLog.error(`customIdentifiers "${clevertapProps.customIdentifiers}" has no supported key. CleverTapIdentifiers was not written to Info.plist.`);
+      }
     }
     if (clevertapProps.disableAppLaunchedEvent) {
       config.modResults.CleverTapDisableAppLaunched = clevertapProps.disableAppLaunchedEvent;
@@ -65,6 +76,17 @@ export const withCleverTapInfoPlist: ConfigPlugin<CleverTapPluginProps> = (
     }
 
     //CTExpo internal props
+    // Read by CleverTapAppDelegate and turned into launch configs.
+    const additionalInstances = getNativeAdditionalInstances(clevertapProps, 'ios');
+    warnIfLaunchConfigsUnsupported(config.modRequest.projectRoot, clevertapProps);
+    if (additionalInstances.length > 0) {
+      config.modResults.CTExpoAdditionalInstances = additionalInstances;
+      additionalInstances.forEach(instance =>
+        CleverTapLog.log(`Configuring additional instance (iOS) ${describeAdditionalInstance(instance)}`));
+    } else {
+      delete config.modResults.CTExpoAdditionalInstances;
+    }
+
     config.modResults.CTExpoLogLevel = clevertapProps.logLevel ?? -1;
     CleverTapLog.log(`Configuring CleverTap SDK logging value: ${clevertapProps.logLevel}`);
 

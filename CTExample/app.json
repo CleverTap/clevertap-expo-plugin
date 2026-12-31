@@ -43,6 +43,21 @@
           "accountRegion": "YOUR ACCT REGION",
           "disableAppLaunchedEvent": false,
           "logLevel": 3,
+          "additionalInstances": [
+            {
+              "accountId": "YOUR SECOND ACCT ID",
+              "accountToken": "YOUR SECOND ACCT TOKEN",
+              "accountRegion": "YOUR SECOND ACCT REGION",
+              "logLevel": 3,
+              "customIdentifiers": ["Email", "Identity"]
+            },
+            {
+              "accountId": "YOUR CUSTOM ID ACCT ID",
+              "accountToken": "YOUR CUSTOM ID ACCT TOKEN",
+              "accountRegion": "YOUR CUSTOM ID ACCT REGION",
+              "useCustomCleverTapId": true
+            }
+          ],
           "ios": {
             "mode": "development",
             "notifications": {
@@ -78,7 +93,8 @@
           }
         }
       ],
-      "expo-router"
+      "expo-router",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

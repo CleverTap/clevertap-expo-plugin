@@ -44,7 +44,21 @@ class CleverTapReactActivityLifecycleListener(private val activityContext: Conte
             CleverTapRnAPI.setInitialUri(it)
         }
 
-        val cleverTapDefaultInstance = CleverTapAPI.getDefaultInstance(activityContext.applicationContext)
+        // The Android SDK tracks deep links only in onActivityCreated. A link that arrives while
+        // the app is running comes here instead, so pass it on or it is never tracked.
+        // Same account rule as the SDK cold start (CleverTapAPI.onActivityCreated): the account in
+        // the push extras, else the account named in the link, else the default account.
+        intent.data?.also { uri ->
+            val accountId = intent.extras?.getString("wzrk_acct_id")
+                ?: runCatching { uri.getQueryParameter("wzrk_acct_id") }.getOrNull()
+            // getInstances only returns accounts that already exist, so no account is created here.
+            val target = if (accountId == null) {
+                CleverTapAPI.getDefaultInstance(activityContext.applicationContext)
+            } else {
+                CleverTapAPI.getInstances()?.get(accountId)
+            }
+            target?.pushDeepLink(uri)
+        }
 
         val payload = intent.extras
         if (payload?.containsKey("pt_id") == true && payload["pt_id"] == "pt_rating") {
@@ -57,10 +71,11 @@ class CleverTapReactActivityLifecycleListener(private val activityContext: Conte
         }
 
         /**
-         * On Android 12, Raise notification clicked event when Activity is already running in activity backstack
+         * On Android 12, Raise notification clicked event when Activity is already running in activity backstack.
+         * Routed by the push's account id, so a push from an additionalInstances account reaches that account.
          */
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            cleverTapDefaultInstance?.pushNotificationClickedEvent(intent.extras)
+            CleverTapAPI.handleNotificationClicked(activityContext.applicationContext, intent.extras)
         }
 
         /**
