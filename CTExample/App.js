@@ -323,6 +323,33 @@ export default class App extends Component {
       ],
     },
     {
+      categoryName: 'Multi Instance',
+      subCategory: [
+        { action: Actions.MULTI_INSTANCE_GET_LAUNCH, name: 'getInstance for launch account B (+ listener)' },
+        { action: Actions.MULTI_INSTANCE_RECORD_EVENT, name: 'recordEvent on account B' },
+        { action: Actions.MULTI_INSTANCE_CHARGED, name: 'record Charged and ChargedCustom on account B' },
+        { action: Actions.MULTI_INSTANCE_DISPLAY_UNITS, name: 'Native Display units of account B and default' },
+        { action: Actions.MULTI_INSTANCE_DISPLAY_UNIT_EVENTS, name: 'viewed and clicked on first unit of account B' },
+        { action: Actions.MULTI_INSTANCE_USER_LOGIN, name: 'onUserLogin on account B' },
+        { action: Actions.MULTI_INSTANCE_PROFILE_SET, name: 'profileSet on account B' },
+        { action: Actions.MULTI_INSTANCE_CLEVERTAP_ID, name: 'getCleverTapID of account B' },
+        { action: Actions.MULTI_INSTANCE_CREATE_RUNTIME, name: 'createInstance for runtime account C' },
+        { action: Actions.MULTI_INSTANCE_UNKNOWN_ACCOUNT, name: 'call on unknown account (warns, no crash)' },
+        { action: Actions.MULTI_INSTANCE_CUSTOM_ID, name: 'custom CleverTap ID launch account (save ID + create)' },
+        { action: Actions.MULTI_INSTANCE_CUSTOM_ID_REMOVE, name: 'remove saved custom CleverTap ID (null)' },
+        { action: Actions.MULTI_INSTANCE_SAVE_ID_B, name: 'save launch CleverTap ID for account B' },
+        { action: Actions.MULTI_INSTANCE_ID_PHONE_LOGIN, name: 'onUserLogin on account B with Identity and Phone' },
+        { action: Actions.MULTI_INSTANCE_EMAIL_LOGIN, name: 'onUserLogin on account B with a new Email only' },
+        { action: Actions.MULTI_INSTANCE_INBOX, name: 'compare App Inbox of account B and default' },
+        { action: Actions.MULTI_INSTANCE_SHOW_INBOX, name: 'showAppInbox of account B' },
+        { action: Actions.MULTI_INSTANCE_INBOX_LISTENERS, name: 'inbox listeners on account B' },
+        { action: Actions.MULTI_INSTANCE_INBOX_COUNTS, name: 'inbox counts of account B and default' },
+        { action: Actions.MULTI_INSTANCE_INBOX_MARK_READ, name: 'mark first unread message read on account B' },
+        { action: Actions.MULTI_INSTANCE_INBOX_DELETE, name: 'delete first message on account B' },
+        { action: Actions.MULTI_INSTANCE_SHOW_INBOX_TABS, name: 'showAppInbox with tabs of account B' },
+      ],
+    },
+    {
       categoryName: 'Custom Templates',
       subCategory: [
         { action: Actions.SYNC_CUSTOM_TEMPLATES, name: 'Sync Custom Templates' },
@@ -874,6 +901,72 @@ export default class App extends Component {
         break;
       case Actions.SYNC_CUSTOM_TEMPLATES_PROD:
         CleverTap.syncCustomTemplatesInProd(true);
+        break;
+      case Actions.MULTI_INSTANCE_GET_LAUNCH:
+        AppUtils.multiInstance_getLaunchInstance();
+        break;
+      case Actions.MULTI_INSTANCE_RECORD_EVENT:
+        AppUtils.multiInstance_recordEvent();
+        break;
+      case Actions.MULTI_INSTANCE_CHARGED:
+        AppUtils.multiInstance_recordCharged();
+        break;
+      case Actions.MULTI_INSTANCE_DISPLAY_UNITS:
+        AppUtils.multiInstance_displayUnits();
+        break;
+      case Actions.MULTI_INSTANCE_DISPLAY_UNIT_EVENTS:
+        AppUtils.multiInstance_displayUnitEvents();
+        break;
+      case Actions.MULTI_INSTANCE_USER_LOGIN:
+        AppUtils.multiInstance_onUserLogin();
+        break;
+      case Actions.MULTI_INSTANCE_PROFILE_SET:
+        AppUtils.multiInstance_profileSet();
+        break;
+      case Actions.MULTI_INSTANCE_CLEVERTAP_ID:
+        AppUtils.multiInstance_getCleverTapID();
+        break;
+      case Actions.MULTI_INSTANCE_CREATE_RUNTIME:
+        AppUtils.multiInstance_createRuntimeInstance();
+        break;
+      case Actions.MULTI_INSTANCE_UNKNOWN_ACCOUNT:
+        AppUtils.multiInstance_unknownAccount();
+        break;
+      case Actions.MULTI_INSTANCE_CUSTOM_ID:
+        AppUtils.multiInstance_customIdLaunchAccount();
+        break;
+      case Actions.MULTI_INSTANCE_CUSTOM_ID_REMOVE:
+        AppUtils.multiInstance_removeLaunchCleverTapId();
+        break;
+      case Actions.MULTI_INSTANCE_SAVE_ID_B:
+        AppUtils.multiInstance_saveLaunchCleverTapIdForB();
+        break;
+      case Actions.MULTI_INSTANCE_ID_PHONE_LOGIN:
+        AppUtils.multiInstance_onUserLoginIdentityPhone();
+        break;
+      case Actions.MULTI_INSTANCE_EMAIL_LOGIN:
+        AppUtils.multiInstance_onUserLoginEmailOnly();
+        break;
+      case Actions.MULTI_INSTANCE_INBOX:
+        AppUtils.multiInstance_compareInbox();
+        break;
+      case Actions.MULTI_INSTANCE_SHOW_INBOX:
+        AppUtils.multiInstance_showInbox();
+        break;
+      case Actions.MULTI_INSTANCE_INBOX_LISTENERS:
+        AppUtils.multiInstance_inboxListeners();
+        break;
+      case Actions.MULTI_INSTANCE_INBOX_COUNTS:
+        AppUtils.multiInstance_inboxCounts();
+        break;
+      case Actions.MULTI_INSTANCE_INBOX_MARK_READ:
+        AppUtils.multiInstance_inboxMarkRead();
+        break;
+      case Actions.MULTI_INSTANCE_INBOX_DELETE:
+        AppUtils.multiInstance_inboxDelete();
+        break;
+      case Actions.MULTI_INSTANCE_SHOW_INBOX_TABS:
+        AppUtils.multiInstance_showInboxWithTabs();
         break;
       default:
         console.warn('Action not recognized:', item.action);

@@ -5,7 +5,11 @@ import { generateDependenciesTemplate, generateFirebasePluginTemplate, generateH
 
 import { createFeatureProperties, createVersionProperties } from '../utility/utils';
 import { CleverTapLog } from '../../../support/CleverTapLog';
-import { CLEVERTAP_DEPENDENCIES_DEFAULT_VERSIONS } from '../utility/constants';
+import {
+    CLEVERTAP_DEPENDENCIES_DEFAULT_VERSIONS,
+    LEGACY_MEDIA3_VERSION_KEY,
+    LEGACY_MEDIA3_VERSION_VALUES
+} from '../utility/constants';
 import { CleverTapPluginProps } from '../../../types/types';
 
 
@@ -73,6 +77,13 @@ export const withClevertapAndroidAppBuildGradle: ConfigPlugin<CleverTapPluginPro
         const versionProperties = createVersionProperties(CLEVERTAP_DEPENDENCIES_DEFAULT_VERSIONS);
 
         const newProperties = [...featureProperties, ...versionProperties];
+
+        // Drop the old unprefixed key only when it still holds a value this plugin wrote.
+        config.modResults = config.modResults.filter(property =>
+            !(property.type === 'property' &&
+                property.key === LEGACY_MEDIA3_VERSION_KEY &&
+                LEGACY_MEDIA3_VERSION_VALUES.includes(property.value))
+        );
 
         const findExistingProperty = (key: string) =>
             config.modResults.find(property =>

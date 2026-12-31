@@ -47,12 +47,105 @@ export type CleverTapPluginProps = {
    */
   encryptionInTransit?: boolean;
   /**
-   * (optional) Use to provide identifiers for setting custom cleverTapID. e.g. "Email,Phone"
+   * (optional) Use to provide identifiers for setting custom cleverTapID, as an array e.g.
+   * ["Email", "Phone"] or a comma-separated string e.g. "Email,Phone".
    */
-  customIdentifiers?: string;
+  customIdentifiers?: string | string[];
+  /**
+   * (optional) Extra CleverTap accounts created natively at app launch, so they get the push tap
+   * that cold-started the app. In JS use `CleverTap.getInstance(accountId)`, not `createInstance`.
+   * Requires clevertap-react-native 4.4.0 or later.
+   */
+  additionalInstances?: CleverTapAdditionalInstance[];
 
   ios?: iOS;
   android: Android;
+};
+
+/**
+ * One extra CleverTap account created at app launch. Keys mirror the root plugin keys.
+ */
+export type CleverTapAdditionalInstance = {
+  /**
+   * (required) Project ID of the extra account.
+   */
+  accountId: string;
+  /**
+   * (required) Project Token of the extra account.
+   */
+  accountToken: string;
+  /**
+   * (optional) Region code e.g: "in1", "us1". On iOS it cannot be combined with `proxyDomain`,
+   * region wins and the proxy settings are ignored.
+   */
+  accountRegion?: string;
+  /**
+   * (optional) Custom proxy domain.
+   */
+  proxyDomain?: string;
+  /**
+   * (optional) Spiky proxy domain for push impression events. On iOS it needs `proxyDomain` too.
+   */
+  spikyProxyDomain?: string;
+  /**
+   * (optional) Custom handshake domain.
+   */
+  handshakeDomain?: string;
+  /**
+   * (optional) Native log level of this account only. Same numbers as the root `logLevel`.
+   */
+  logLevel?: number;
+  /**
+   * (optional) Disables the `App Launched` event for this account.
+   */
+  disableAppLaunchedEvent?: boolean;
+  /**
+   * (optional) `0` None, `1` Medium, `2` High. Applied only when the account is first created.
+   */
+  encryptionLevel?: CleverTapEncryptionLevel;
+  /**
+   * (optional) Encrypts this account's network traffic.
+   */
+  encryptionInTransit?: boolean;
+  /**
+   * (optional) Identity keys for this account, as an array e.g. ["Email", "Phone"] or a
+   * comma-separated string e.g. "Email,Phone".
+   */
+  customIdentifiers?: string | string[];
+  /**
+   * (optional) Analytics only, no in-apps or other engagement rendering.
+   */
+  analyticsOnly?: boolean;
+  /**
+   * (optional) Allows local reads of profile and event properties.
+   */
+  enablePersonalization?: boolean;
+  /**
+   * (optional) The account uses a custom CleverTap ID, handed over at runtime with
+   * `setLaunchCleverTapId(accountId, id)`. That call creates the account from this entry.
+   * Until an ID is saved the account is not created at launch.
+   */
+  useCustomCleverTapId?: boolean;
+  android?: {
+    /**
+     * (optional) Use the Google Ad ID for this account.
+     */
+    useGoogleAdId?: boolean;
+    /**
+     * (optional) Enables background sync for this account.
+     */
+    backgroundSync?: boolean;
+  };
+  ios?: {
+    /**
+     * (optional) Disables CleverTap ID generation from IDFV for this account.
+     */
+    disableIDFV?: boolean;
+    /**
+     * (optional) Enables `NSDataWritingFileProtectionComplete` for this account's files.
+     */
+    enableFileProtection?: boolean;
+  };
 };
 
 /**
