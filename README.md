@@ -131,7 +131,7 @@ The CleverTap Expo plugin supports a wide range of configuration options to cust
 | proxyDomain | string | Optional. Your custom proxy domain, e.g., "analytics.yourdomain.com". | Default is null (uses standard CleverTap endpoints). |
 | spikyProxyDomain | string | Optional. Your custom spiky proxy domain for push impression events. | Default is null (uses standard CleverTap endpoints). |
 | customIdentifiers | string or string[] | Custom identifiers to enable custom identity management, as a comma-separated string (`"Email,Phone"`) or an array (`["Email", "Phone"]`). Specify which identifiers CleverTap should use for user identification during `onUserLogin()` calls. Supported keys are `Identity`, `Email` and `Phone`, in any letter case. Other keys are left out, and prebuild logs an error for them on iOS. | Default is Identity,Email. |
-| additionalInstances | array | Optional. Extra CleverTap accounts created at app launch next to the default account. Needs CleverTap React Native SDK 4.4.0 or later, on older versions it is skipped with a warning. See [Multiple CleverTap accounts](#multiple-clevertap-accounts). | Default is none (only the default account is created at launch). |
+| additionalInstances | array | Optional. Extra CleverTap accounts created at app launch next to the default account. Use CleverTap React Native SDK 5.0.0 with this plugin version, older versions do not build on Android with it. The feature first shipped in React Native SDK 4.4.0, and on versions older than that it is skipped with a warning. See [Multiple CleverTap accounts](#multiple-clevertap-accounts). | Default is none (only the default account is created at launch). |
 
 #### Android-Specific Configuration
 
@@ -211,7 +211,7 @@ Each entry needs `accountId` and `accountToken`, and accepts the same optional k
 
 Things to know:
 - Do not call `createInstance` for an account listed in `additionalInstances`. The app.json config is the single source of truth, and a second config in the same run is silently ignored. This holds for an entry with `useCustomCleverTapId` too: `setLaunchCleverTapId` creates it from its app.json entry, see below.
-- On CleverTap React Native SDK versions older than 4.4.0 the app still builds, but `additionalInstances` is skipped. `expo prebuild` and the native launch code both log a warning.
+- On CleverTap React Native SDK versions older than 4.4.0 `additionalInstances` is skipped. `expo prebuild` and the native launch code both log a warning. Plugin 1.2.0 installs CleverTap Android SDK 9.0.0, which needs CleverTap React Native SDK 5.0.0 to build on Android, so use 5.0.0 with it.
 - app.json is usually committed. To keep tokens out of source control, use `app.config.js` and read them from environment variables.
 - Every listed account adds a little work to app start.
 - Push tokens: accounts listed in `additionalInstances` exist when the device token arrives, so the SDK passes the APNs token (iOS) and refreshed FCM tokens (Android) to them automatically. An account created later from JS with `createInstance` may miss it; pass the token to its handle with `setFCMPushToken(token)`. On iOS the same function takes the APNs token.

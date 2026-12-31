@@ -150,8 +150,8 @@ public class CleverTapAppDelegate: ExpoAppDelegateSubscriber, CleverTapURLDelega
 
     private func rememberPushDeepLink(from response: UNNotificationResponse) {
         let userInfo = response.notification.request.content.userInfo
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-              let deepLink = userInfo["wzrk_dl"] as? String,
+        // No action check: the SDK opens wzrk_dl for an action button tap too.
+        guard let deepLink = userInfo["wzrk_dl"] as? String,
               let accountId = userInfo["wzrk_acct_id"] as? String,
               accountId != Bundle.main.object(forInfoDictionaryKey: "CleverTapAccountID") as? String else {
             pendingPushDeepLink = nil

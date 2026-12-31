@@ -38,7 +38,8 @@ func recordAdditionalInstanceImpression(_ accountId: String, _ userInfo: [AnyHas
   let entries = Bundle.main.object(forInfoDictionaryKey: "CTExpoAdditionalInstances") as? [[String: String]] ?? []
   guard let entry = entries.first(where: { $0["accountId"] == accountId }),
         let accountToken = entry["accountToken"] else {
-    NSLog("clevertap-expo-plugin: Push from account \(accountId) is not in additionalInstances, impression not recorded")
+    // accountId comes from the push payload, so pass it as an argument, never in the format.
+    NSLog("clevertap-expo-plugin: Push from account %@ is not in additionalInstances, impression not recorded", accountId)
     return
   }
   // Region and proxy cannot be combined on iOS, same as for the app's own launch configs.
@@ -71,7 +72,7 @@ func recordAdditionalInstanceImpression(_ accountId: String, _ userInfo: [AnyHas
     // The SDK keeps the first ID it stores for an account. Recording without the custom ID
     // would store another one here for good, so wait until the app has shared it.
     guard let cleverTapId = sharedCleverTapId(accountId) else {
-      NSLog("clevertap-expo-plugin: No CleverTap ID shared for account \(accountId), impression not recorded. Set iosPushAppGroup and call setLaunchCleverTapId in the app")
+      NSLog("clevertap-expo-plugin: No CleverTap ID shared for account %@, impression not recorded. Set iosPushAppGroup and call setLaunchCleverTapId in the app", accountId)
       return
     }
     config.useCustomCleverTapId = true

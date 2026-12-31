@@ -2,7 +2,6 @@ package expo.modules.adapters.clevertap
 
 import android.app.Application
 import android.content.Context
-import android.util.Log
 import com.clevertap.android.pushtemplates.PushTemplateNotificationHandler
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.sdk.ActivityLifecycleCallback
@@ -29,7 +28,6 @@ class CleverTapReactApplicationLifecycleListener : ApplicationLifecycleListener 
         )
 
         CleverTapAPI.setDebugLevel(logLevel)
-        Log.i("Hurray","inside package")
         if (registerActivityLifecycle) {
             ActivityLifecycleCallback.register(application)
         }
