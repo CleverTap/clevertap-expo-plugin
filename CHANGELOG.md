@@ -1,7 +1,7 @@
 # Change Log
 All notable changes to this project will be documented in this file.
 
-### [Version 1.2.0](https://github.com/CleverTap/clevertap-expo-plugin/releases/tag/1.2.0) (December 30 2026)
+### [Version 1.2.0](https://github.com/CleverTap/clevertap-expo-plugin/releases/tag/1.2.0) (December 31 2026)
 
 #### Added
 - Adds support for Expo SDK [58.0.0](https://expo.dev/changelog/sdk-58) and React Native [0.88](https://github.com/facebook/react-native/releases/tag/v0.88.2)
